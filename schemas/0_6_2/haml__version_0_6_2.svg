@@ -434,7 +434,7 @@ onmouseover='makeVisible("_1_1_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_1")
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>patient-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -471,8 +471,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_1")' onmouseout='makeHidden("_1_1_1_4_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>sample-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
-<text x='5' y='59'>0..1</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -549,7 +548,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_1")' onmouseout='makeHidden("_1_1_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>working-sample-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -716,7 +715,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_1")' onmouseout='makeHidden("_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>assay-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -741,7 +740,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_3")' onmouseout='makeHidden("_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>performer-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -1128,7 +1127,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_1")' onmouseout='makeHi
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>bead-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -1282,7 +1281,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_1")' onmouseout='makeHi
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>adjusted-data-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -1399,7 +1398,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_1")' onmouseout='makeHi
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>adjusted-data-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -1606,7 +1605,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_1")' onmouseout='makeHi
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>cell-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -1786,7 +1785,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_1")' onmouseout='makeHi
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>adjusted-data-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -1903,7 +1902,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_1")' onmouseout='makeHi
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>adjusted-data-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2087,7 +2086,7 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_1")' onmouseout='makeHidden
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>interpreter-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2156,14 +2155,14 @@ onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_1")' onmouseout='makeHi
 </g>
 
 <g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_2' class='box' transform='translate(2105,6866)'>
-<rect class='shadow' x='3' y='3' width='141' height='46'/>
-<rect class='boxelement' x='0' y='0' width='141' height='46'
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
 onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_2")'/>
 <text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>specificities-type</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: specificities-type</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2331,7 +2330,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_1")' onmouseout='makeHidden("_1_1_1_4_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>report-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -2381,7 +2380,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_3_1_1")' onmouseout='makeHidden("_1_1_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>transplant-source-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
 
@@ -2554,14 +2553,14 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4_1_1")' onmouseout='makeHidden("_1
 </g>
 
 <g id='_1_1_1_4_1_3_1_5_1_4_1_2' class='box' transform='translate(1601,8428)'>
-<rect class='shadow' x='3' y='3' width='141' height='46'/>
-<rect class='boxelement' x='0' y='0' width='141' height='46'
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
 onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_4_1_2")'/>
 <text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>specificities-type</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: specificities-type</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2692,7 +2691,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5_1_2_1_3")' onmouseout='makeHidden
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>transplant-source-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' id='p_1_1_1_4_1_3_1_5_1_5_1_2_1_3' x1='-35' y1='-119' x2='-35' y2='-40'/>
 <path class='connection' d='M-35,-40 Q-35,15 0,23'/>
@@ -2783,7 +2782,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_7_1_1")' onmouseout='makeHidden("_1_1_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>signing-authority-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2874,7 +2873,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_8_1_1")' onmouseout='makeHidden("_1_1_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>lab-director-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2952,7 +2951,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_1")' onmouseout='makeHidden("_1_1_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>performer-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -2965,7 +2964,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_2")' onmouseout='makeHidden("_1_1_1
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>assay-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -3056,7 +3055,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_1")' onmouseout='makeHidden("_1_1_
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>interpreter-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>
@@ -3069,7 +3068,7 @@ onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_2")' onmouseout='makeHidden("_1_1_
 <text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
 <text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
 <text class='strong' x='5' y='27'>assay-id</text>
-<text class='visible' x='5' y='41'>type: string</text>
+<text class='visible' x='5' y='41'>type: id-string</text>
 <text x='5' y='59'>0..1</text>
 <line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
 </g>

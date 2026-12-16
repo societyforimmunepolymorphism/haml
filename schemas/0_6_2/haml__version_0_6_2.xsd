@@ -12,18 +12,18 @@
     <!-- HAML -->
     <xs:element name="haml">
         <xs:annotation><xs:documentation>
-            This is the document root. It contains information identifying the document and reporting center..
+            This is the document root. It contains information identifying the document and reporting center.
             It serves as a root for a number of patients.
 
             Elements:
-            ----------
+            -----------
             - haml-id: A structure containing an identifier of this document.
             - reporting-center: Freeform text field used to describe the reporting center who submitted this document.
-            - patient: An element containing information about a patient, and which assays were applied to this patient.
             - requisition-reason: A freeform text field describing the use/purpose of this haml document.
                 For example, the document may be intended for use in screening for solid organ transplant,
                 stem cell transplant, or a platelet transfusion.
                 You may also specify if this is used for scientific study or a clinical setting.
+            - patient: An element containing information about a patient, and which assays were applied to this patient.
 
             Attributes:
             -----------
@@ -53,7 +53,7 @@
             http://www.oid-info.com/faq.htm
             http://www.hl7.org/oid/index.cfm
 
-            Child Elements
+            Elements:
             -----------
             - root:  Unique publicly registered identifier for the HAML
                 creator's organization.
@@ -108,7 +108,7 @@
             A patient from which the sample is drawn. The patient has a corresponding ID, and a number of samples
 
             Elements:
-            ----------
+            -----------
             - patient-id: A freeform string which uniquely identifies a patient within this document
             - sample: This represents a serum sample drawn from this patient
             - diagnostic-report: Structure for reporting test results for the regulatory bodies / societies
@@ -148,14 +148,14 @@
     <!-- DIAGNOSTIC-REPORT -->
     <xs:complexType name="diagnostic-report">
         <xs:annotation><xs:documentation>
-            This structures is intended to represent a superset of the requirements of common regulatory, standards,
+            This structure is intended to represent a superset of the requirements of common regulatory, standards,
             or accreditation bodies or their representatives. For example, EFI, ASHI, NMDP, ISO
 
             https://cdn.ymaws.com/www.ashi-hla.org/resource/resmgr/docs/standards/2025/2025_ashi_standards.pdf
             https://efi-web.org/uploads/files/EFI-Committees-Standard-Committee-Standards-v8.1.pdf
             https://cdn.ymaws.com/www.ashi-hla.org/resource/resmgr/docs/operations_manual/2026/final_-_2026_ashi_operations.pdf
 
-            This structure It aims to specify the details of the approval of a report by a body, including the
+            It aims to specify the details of the approval of a report by a body, including the
             authorities involved in signing, interpreting, and performing an assay.
 
             This structure also contains a final antibody profile for a given patient.
@@ -165,7 +165,7 @@
             - report-id: unique identifier for this specific diagnostic report.
                 A standards body may require that a report has a unique identifying identifier.
             - report-date: The date on which the report was generated
-            - transplant-source: TODO
+            - transplant-source: Details or references to the transplant donor or graft source(s) evaluated in this report
             - tissue-type: The type of tissue being analyzed in this report. For example, kidney.
             - patient-antibody-profile: A structure specifying the antibody profile as determined in assays performed
                 and reported in this document
@@ -268,7 +268,7 @@
             - interpreter-type: The type of the interpreter.
                 Perhaps a Technician or Medical Immunologist
             - interpreter-name: The first and last name of the interpreter.
-            - institution: The institution or employer which is represented by the performer.
+            - institution: The institution or employer which is represented by the interpreter.
             - role: The role of the interpreter. This is the name of their position within the interpreting laboratory.
         </xs:documentation></xs:annotation>
         <xs:all>
@@ -284,7 +284,7 @@
     <!-- PERFORMER -->
     <xs:complexType name="performer">
         <xs:annotation><xs:documentation>
-            This represents an individual who was responsible for performing(carrying out) the test or assay
+            This represents an individual who was responsible for performing (carrying out) the test or assay
 
             Elements:
             -----------
@@ -514,13 +514,13 @@
             - assay-catalog: A structure containing details of the catalog used to perform the assay
             - detection-reagent-catalog: Identifier of the catalog used for detection reagents, this may be the same
                 catalog identifier as used in the assay
-            - protocol-variations: A description of variations from standard
+            - protocol-variation: A description of variations from standard
                 protocols as defined by the manufacturer.
             - interpretation-software: The software which was used for analysis of the solid-phase-panel results
             - interpretation-software-version: The version of the software which was used for analysis of the
                 solid-phase-panel results
             - raw-MFI-divider: This numerical value is used for comparing multiple analysis machines.
-                It may be that  devices systematically have biases on the same sample, or perhaps raw MFI reads
+                It may be that devices systematically have biases on the same sample, or perhaps raw MFI reads
                 which vary among versions of machines.
                 This constant could be used to e.g. calibrate raw-MFI across multiple batches.
                 If raw-MFI-divider is not provided, it should be assumed that the divider is 1.
@@ -543,7 +543,7 @@
             This structure is used also to specify a catalog of detection reagents.
 
             Elements:
-            ----------
+            -----------
             - kit-manufacturer: The company or institution which developed the kit
             - kit-description: Text description of assay kit, perhaps useful information about the loci targeted
                 or specialization of the specific kit.
@@ -571,10 +571,10 @@
             performed.
 
             Elements:
-            ----------
+            -----------
             - variation-type: A short definition of the type of variation which was applied to a protocol,
                 when deviating from a standard vendor-specified protocol
-			- variation-description:  A long description of the type of variation which was applied to a protocol,
+			- variation-description: A long description of the type of variation which was applied to a protocol,
                 when deviating from a standard vendor-specified protocol
         </xs:documentation></xs:annotation>
         <xs:all>
@@ -591,14 +591,14 @@
             a control bead or a test bead.
 
             Elements:
-            ----------
+            -----------
             - bead-id: A string uniquely identifying this bead within the panel.
                 For example, ID may be comprised of [assay-kit lot-number + bead-identifier]
             - bead-type: Valid options are "target", "positive-control", "negative-control"
-            - HLA-target-type:  This is a PL String containing the HLA phenotype specificity of the bead.
+            - HLA-target-type: This is a PL String containing the HLA phenotype specificity of the bead.
                 This is usually specifying a specific HLA molecule (2 fields of HLA nomenclature), or possibly multiple
                 present molecules.
-            - HLA-target-serological-specificity: This is an PL String containing the determined
+            - HLA-target-serological-specificity: This is a PL String containing the determined
                 HLA serological specificity of the bead.
             - antigen-density: A numerical value specifying the absolute density of antigen present on this bead
             - relative-antigen-density: A numerical value specifying the relative density of antigen present on this
@@ -638,7 +638,7 @@
             as e.g. a positive or negative control.
 
             Elements:
-            ----------
+            -----------
             - cell-id: A string uniquely identifying this cell within the panel.
                 For example, ID may be comprised of [assay-kit lot-number + cell-identifier]
             - cell-type: Valid options are "target", "positive-control", "negative-control"
@@ -646,7 +646,7 @@
             - HLA-target-type: This is a PL String containing the HLA phenotype specificity of the cell.
                 This is usually specifying a specific HLA molecule (2 fields of HLA nomenclature), or possibly multiple
                 present molecules.
-            - HLA-target-serological-specificity: This is an PL String containing the determined
+            - HLA-target-serological-specificity: This is a PL String containing the determined
                 HLA serological specificity of the cell.
             - antigen-density: A numerical value specifying the absolute density of antigen present on this cell
             - relative-antigen-density: A numerical value specifying the relative density of antigen present on this
@@ -739,10 +739,10 @@
             and should not specify modified, calculated, or normalized values.
 
             Elements:
-            ----------
-            - bead-count: Count of beads identified (int) for this observation (or bead gate)
-            - raw-mfi: Raw MFI result for this bead and serum.
+            -----------
+            - raw-MFI: Raw MFI result for this bead and serum.
                 Note: No modifications or calculations have been performed on this measurement.
+            - bead-count: Count of beads identified (double) for this observation (or bead gate)
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element type="xs:double" name="raw-MFI" minOccurs="0" maxOccurs="1"/>
@@ -757,7 +757,7 @@
             and should not specify modified, calculated, or normalized values.
 
             Elements:
-            ----------
+            -----------
             - raw-value: Raw measured value, likely an MFI or Channel Value result for this cell and serum
                 No modifications or calculations have been performed on this measurement.
             - raw-percent-cytotoxicity: Percentage of cells which died during an analysis
@@ -776,10 +776,10 @@
             Adjusted MFI results after formula and controls applied for a bead or cell
 
             Elements:
-            ----------
+            -----------
             - adjusted-data-id: ID, unique within this specific target-bead-observation/target-cell-observation
-            - adjustment-method: A text description of the method used in this adjustment, or description of the
-            - adjusted-mfi:  Adjusted result after formula and controls applied. This field also is used for
+            - adjustment-method: A text description of the method used in this adjustment, or description of the adjustment procedure
+            - adjusted-mfi: Adjusted result after formula and controls applied. This field also is used for
                 channel shift information in flow cytometry.
             - mfi-ratio: A ratio which was calculated, usually a MFI divided by the MFI of another bead,
                 likely a control bead or another bead within the panel.
@@ -842,9 +842,9 @@
             used and potentially a qualitative result summarizing the interpretation.
 
             Elements:
-            ----------
+            -----------
             - adjusted-data-id: A reference to the adjusted-data-id which is used in this interpretation. This is useful
-                if, for example, a MFI or Ratio threshold is applied. This id refers to the value was compared
+                if, for example, a MFI or Ratio threshold is applied. This id refers to the value that was compared
                 to the threshold.
             - bead-classification: A text Positive/Negative/Borderline/Unspecified classification.
             - bead-rank: a numerical rank specifying if there was reactivity on this bead.
@@ -875,9 +875,9 @@
             This structure contains an interpretation of a single cell.
 
             Elements:
-            ----------
+            -----------
             - adjusted-data-id: A reference to the adjusted-data-id which is used in this interpretation. This is useful
-                if, for example, a MFI or Ratio threshold is applied. This id refers to the value was compared
+                if, for example, a MFI or Ratio threshold is applied. This id refers to the value that was compared
                 to the threshold.
             - cell-classification: A text Positive/Negative/Borderline/Unspecified classification.
             - cdc-score: a numerical rank based on percentage of cytotoxicity
@@ -913,7 +913,7 @@
             bead-info structure.
 
             Elements:
-            ----------
+            -----------
             - bead-info: Structure containing details on the specificity and identifiers of an individual bead
             - bead-raw-data: Structure containing measured MFI or raw data as measured in the assay.
             - bead-adjusted-data: Structure containing converted MFIs, formulas used,
@@ -937,7 +937,7 @@
             cell-info structure.
 
             Elements:
-            ----------
+            -----------
             - cell-info: Structure containing details on the specificity and identifiers of an individual cell
             - cell-raw-data: Structure containing measured MFI or raw data as measured in the assay.
             - cell-adjusted-data: Structure containing converted MFIs, formulas used,
@@ -961,7 +961,7 @@
             observations.
 
             Elements:
-            ------------
+            -----------
             - interpreter-id: A reference to the id of the results interpreter who performed this assay-interpretation
             - interpretation-context: A short summary of the reason for performing the interpretation.
                 For example, "Clinical Interpretation" or "Kidney Transplantation"

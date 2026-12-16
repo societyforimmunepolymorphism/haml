@@ -11,6 +11,7 @@
         <patient-id>Patient_440223</patient-id>
 
         <sample>
+            <sample-id>51133</sample-id>
             <working-sample>
                 <working-sample-id>64466</working-sample-id>
                 <assay>

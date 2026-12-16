@@ -15,6 +15,12 @@
             This is the document root. It contains information identifying the document and reporting center.
             It serves as a root for a number of patients.
 
+            Schema Version Note:
+            --------------------
+            This schema targets W3C XML Schema 1.1 (vc:minVersion="1.1") to support features
+            such as maxOccurs="unbounded" within xs:all model groups. An XSD 1.1 processor
+            (e.g., Saxon-EE, Xerces-J with XSD 1.1, or Python xmlschema) is required.
+
             Elements:
             -----------
             - haml-id: A structure containing an identifier of this document.
@@ -74,6 +80,8 @@
             <xs:attribute name="version" use="required" fixed="0.6.2"/>
         </xs:complexType>
 
+        <!-- Identity Constraints / Foreign Key Enforcement -->
+
         <!-- Patient Uniqueness: patient-id uniquely identifies a patient within this document -->
         <xs:key name="patientKey">
             <xs:selector xpath="hamlns:patient" />
@@ -86,6 +94,17 @@
             <xs:field xpath="hamlns:assay-id" />
         </xs:key>
     </xs:element>
+
+    <!-- ID-STRING -->
+    <xs:simpleType name="id-string">
+        <xs:annotation><xs:documentation>
+            Normalized, non-empty identifier string. Leading/trailing/internal consecutive
+            whitespace characters are collapsed, and the value must contain at least 1 character.
+        </xs:documentation></xs:annotation>
+        <xs:restriction base="xs:token">
+            <xs:minLength value="1" />
+        </xs:restriction>
+    </xs:simpleType>
 
     <!-- HAMLID -->
     <xs:complexType name="hamlid">
@@ -156,12 +175,12 @@
 
             Elements:
             -----------
-            - patient-id: A freeform string which uniquely identifies a patient within this document
+            - patient-id: A string which uniquely identifies a patient within this document
             - sample: This represents a serum sample drawn from this patient
             - diagnostic-report: Structure for reporting test results for the regulatory bodies / societies
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element type="xs:string" name="patient-id" minOccurs="1" maxOccurs="1" />
+            <xs:element type="hamlns:id-string" name="patient-id" minOccurs="1" maxOccurs="1" />
             <xs:element type="hamlns:sample" name="sample" minOccurs="0" maxOccurs="unbounded" />
             <xs:element type="hamlns:diagnostic-report" name="diagnostic-report" minOccurs="0" maxOccurs="1">
                 <!-- Transplant Source Reference: scoped directly inside diagnostic-report -->
@@ -193,7 +212,7 @@
             - working-sample: The working sample specifies treatments which were applied to the sample.
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="sample-id" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="sample-id" type="hamlns:id-string" minOccurs="1" maxOccurs="1" />
             <xs:element name="sample-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
             <xs:element name="sample-type" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="testing-laboratory" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -229,7 +248,7 @@
             - assay: Details of the solid phase assay applied to this serum
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="working-sample-id" type="xs:string" minOccurs="1" maxOccurs="1" />
+            <xs:element name="working-sample-id" type="hamlns:id-string" minOccurs="1" maxOccurs="1" />
             <xs:element name="treatment-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
             <xs:element name="testing-laboratory" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="treatment" type="hamlns:treatment" minOccurs="0" maxOccurs="unbounded" />
@@ -293,9 +312,9 @@
             - assay-interpretation: Overall interpretation of antigenic results of this assay, perhaps for clinical decision making
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="assay-id" type="xs:string" minOccurs="1" maxOccurs="1"/>
+            <xs:element name="assay-id" type="hamlns:id-string" minOccurs="1" maxOccurs="1"/>
             <xs:element name="run-id" type="xs:string" minOccurs="0" maxOccurs="1"/>
-            <xs:element name="performer-id" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="performer-id" type="hamlns:id-string" minOccurs="0" maxOccurs="unbounded"/>
             <xs:element name="assay-date" type="hamlns:date" minOccurs="0" maxOccurs="1"/>
             <xs:element name="assay-kit" type="hamlns:assay-kit" minOccurs="0" maxOccurs="1"/>
             <xs:element name="target-bead-observation" type="hamlns:target-bead-observation" minOccurs="0" maxOccurs="unbounded">
@@ -335,17 +354,17 @@
             - assay-type: Assay type Ex. Solid Phase Panel or CDC
             - assay-catalog: A structure containing details of the catalog used to perform the assay
             - detection-reagent-catalog: Identifier of the catalog used for detection reagents, this may be the same
-            catalog identifier as used in the assay
+                catalog identifier as used in the assay
             - protocol-variation: A description of variations from standard
-            protocols as defined by the manufacturer.
+                protocols as defined by the manufacturer.
             - interpretation-software: The software which was used for analysis of the solid-phase-panel results
             - interpretation-software-version: The version of the software which was used for analysis of the
-            solid-phase-panel results
+                solid-phase-panel results
             - raw-MFI-divider: This numerical value is used for comparing multiple analysis machines.
-            It may be that devices systematically have biases on the same sample, or perhaps raw MFI reads
-            which vary among versions of machines.
-            This constant could be used to e.g. calibrate raw-MFI across multiple batches.
-            If raw-MFI-divider is not provided, it should be assumed that the divider is 1.
+                It may be that devices systematically have biases on the same sample, or perhaps raw MFI reads
+                which vary among versions of machines.
+                This constant could be used to e.g. calibrate raw-MFI across multiple batches.
+                If raw-MFI-divider is not provided, it should be assumed that the divider is 1.
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element name="assay-type" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -368,7 +387,7 @@
             -----------
             - kit-manufacturer: The company or institution which developed the kit
             - kit-description: Text description of assay kit, perhaps useful information about the loci targeted
-            or specialization of the specific kit.
+                or specialization of the specific kit.
             - catalog-number: Identifier of the catalog, probably as provided by the manufacturer
             - lot-number: Identifier of the lot from within this catalog
             - detection-reagent: Description or identifier of an antibody or reagent used in detection of reactivity
@@ -395,9 +414,9 @@
             Elements:
             -----------
             - variation-type: A short definition of the type of variation which was applied to a protocol,
-            when deviating from a standard vendor-specified protocol
-            - variation-description: A long description of the type of variation which was applied to a protocol,
-            when deviating from a standard vendor-specified protocol
+                when deviating from a standard vendor-specified protocol
+			- variation-description: A long description of the type of variation which was applied to a protocol,
+                when deviating from a standard vendor-specified protocol
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element name="variation-type" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -418,7 +437,7 @@
             - bead-info: Structure containing details on the specificity and identifiers of an individual bead
             - bead-raw-data: Structure containing measured MFI or raw data as measured in the assay.
             - bead-adjusted-data: Structure containing converted MFIs, formulas used,
-            and computation methodology of bead-specific adjusted data.
+                and computation methodology of bead-specific adjusted data.
             - bead-interpretation: Interpretation and results on single bead result
         </xs:documentation></xs:annotation>
         <xs:all>
@@ -439,19 +458,19 @@
             Elements:
             -----------
             - bead-id: A string uniquely identifying this bead within the panel.
-            For example, ID may be comprised of [assay-kit lot-number + bead-identifier]
+                For example, ID may be comprised of [assay-kit lot-number + bead-identifier]
             - bead-type: Valid options are "target", "positive-control", "negative-control"
             - HLA-target-type: This is a PL String containing the HLA phenotype specificity of the bead.
-            This is usually specifying a specific HLA molecule (2 fields of HLA nomenclature), or possibly multiple
-            present molecules.
+                This is usually specifying a specific HLA molecule (2 fields of HLA nomenclature), or possibly multiple
+                present molecules.
             - HLA-target-serological-specificity: This is a PL String containing the determined
-            HLA serological specificity of the bead.
+                HLA serological specificity of the bead.
             - antigen-density: A numerical value specifying the absolute density of antigen present on this bead
             - relative-antigen-density: A numerical value specifying the relative density of antigen present on this
-            bead. This may be used for comparison within this panel, and possibly for calculations of modified MFI.
-        </xs:documentation></xs:annotation>
+                bead. This may be used for comparison within this panel, and possibly for calculations of modified MFI.
+           </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element type="xs:string" name="bead-id" minOccurs="1" maxOccurs="1" />
+            <xs:element type="hamlns:id-string" name="bead-id" minOccurs="1" maxOccurs="1" />
             <xs:element type="hamlns:bead-type" name="bead-type" minOccurs="1" maxOccurs="1" />
             <xs:element type="hamlns:hla-plstring" name="HLA-target-type" minOccurs="0" maxOccurs="1" />
             <xs:element type="hamlns:hla-plstring" name="HLA-target-serological-specificity" minOccurs="0" maxOccurs="1" />
@@ -501,7 +520,7 @@
             Elements:
             -----------
             - raw-MFI: Raw MFI result for this bead and serum.
-            Note: No modifications or calculations have been performed on this measurement.
+                Note: No modifications or calculations have been performed on this measurement.
             - bead-count: Count of beads identified (double) for this observation (or bead gate)
         </xs:documentation></xs:annotation>
         <xs:all>
@@ -520,57 +539,57 @@
             - adjusted-data-id: ID, unique within this specific target-bead-observation/target-cell-observation
             - adjustment-method: A text description of the method used in this adjustment, or description of the adjustment procedure
             - adjusted-mfi: Adjusted result after formula and controls applied. This field also is used for
-            channel shift information in flow cytometry.
+                channel shift information in flow cytometry.
             - mfi-ratio: A ratio which was calculated, usually a MFI divided by the MFI of another bead,
-            likely a control bead or another bead within the panel.
+                likely a control bead or another bead within the panel.
             - formula: Declaration of formula applied to derive adjusted MFI or MFI ratio. Freeform text, for example:
 
-            Modified MFI =
-            (bead Raw - Sample Negative)
-            - (Background raw - background negative)
+                Modified MFI =
+                (bead Raw - Sample Negative)
+                - (Background raw - background negative)
 
-            Modified MFI =
-            (bead Raw / 3 - Sample Negative / 3)
-            - (Background raw / 3 - background negative / 3)
+                Modified MFI =
+                (bead Raw / 3 - Sample Negative / 3)
+                - (Background raw / 3 - background negative / 3)
 
-            ## e.g. background correction based upon the locus specific self background ###
-            ## for that I need to create A B C DRB1345, DQ DP adjustments -> 6 adjusted-data-IDs
+				## e.g. background correction based upon the locus specific self background ###
+				## for that I need to create A B C DRB1345, DQ DP adjustments -> 6 adjusted-data-IDs
 
-            #1 for HLA-A
-            Modified MFI =
-            (bead Raw  - Self HLA-A background)
+				#1 for HLA-A
+				Modified MFI =
+                (bead Raw  - Self HLA-A background)
 
-            #2 for HLA-B
-            Modified MFI =
-            (bead Raw  - Self HLA-B background)
+				#2 for HLA-B
+				Modified MFI =
+                (bead Raw  - Self HLA-B background)
 
-            #3 for HLA-C
-            Modified MFI =
-            (bead Raw  - Self HLA-C background)
+				#3 for HLA-C
+				Modified MFI =
+                (bead Raw  - Self HLA-C background)
 
-            Alternative
-            #xx for self HLA locus-specific
-            Modified MFI =
-            (bead Raw  - Self HLA background related to the analyzed bead)
+				Alternative
+				#xx for self HLA locus-specific
+				Modified MFI =
+                (bead Raw  - Self HLA background related to the analyzed bead)
 
-            This may also include information about the calibrator information.
+                This may also include information about the calibrator information.
             - plausible: Boolean indicator of bead or cell observation plausibility. If there is reason to indicate
-            that this result is not plausible, this field can be set to "False" and details specified in
-            "plausible-reason". If the field is not provided, plausible is assumed to be true.
+                that this result is not plausible, this field can be set to "False" and details specified in
+                "plausible-reason". Defaults to true if omitted.
             - plausible-reason: Reasoning declared for bead observation plausibility. For example, perhaps
-            an instrument or preparation malfunction was observed.
-            Another reason is that an antibody might target the transmembrane region of an HLA,
-            and this is not a clinically relevant reactivity event.
-            Or perhaps the antibody target is likely a self-antigen.
+                an instrument or preparation malfunction was observed.
+                Another reason is that an antibody might target the transmembrane region of an HLA,
+                and this is not a clinically relevant reactivity event.
+                Or perhaps the antibody target is likely a self-antigen.
 
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element type="xs:string" name="adjusted-data-id" minOccurs="1" maxOccurs="1"/>
+            <xs:element type="hamlns:id-string" name="adjusted-data-id" minOccurs="1" maxOccurs="1"/>
             <xs:element type="xs:string" name="adjustment-method" minOccurs="0" maxOccurs="1"/>
             <xs:element type="xs:double" name="adjusted-mfi" minOccurs="0" maxOccurs="1"/>
             <xs:element type="xs:double" name="mfi-ratio" minOccurs="0" maxOccurs="1"/>
             <xs:element type="xs:string" name="formula" minOccurs="0" maxOccurs="1"/>
-            <xs:element type="xs:boolean" name="plausible" minOccurs="0" maxOccurs="1"/>
+            <xs:element type="xs:boolean" name="plausible" minOccurs="0" maxOccurs="1" default="true"/>
             <xs:element type="xs:string" name="plausible-reason" minOccurs="0" maxOccurs="1"/>
         </xs:all>
     </xs:complexType>
@@ -584,22 +603,22 @@
             Elements:
             -----------
             - adjusted-data-id: A reference to the adjusted-data-id which is used in this interpretation. This is useful
-            if, for example, a MFI or Ratio threshold is applied. This id refers to the value that was compared
-            to the threshold.
+                if, for example, a MFI or Ratio threshold is applied. This id refers to the value that was compared
+                to the threshold.
             - bead-classification: A text Positive/Negative/Borderline/Unspecified classification.
             - bead-rank: a numerical rank specifying if there was reactivity on this bead.
             - mfi-threshold: Use this field to specify the numerical
-            MFI threshold/cutoff which was used to classify a bead. (e.g. 500)
+                MFI threshold/cutoff which was used to classify a bead. (e.g. 500)
             - ratio-threshold: Use this field to specify the numerical
-            MFI ratio threshold/cutoff which was used to classify a bead.
+                MFI ratio threshold/cutoff which was used to classify a bead.
             - classification-entity: This is the individual, software, or entity
-            which has performed a bead interpretation. For example, an analyst's name or position, or to clarify a
-            human vs automated interpretation.
+                which has performed a bead interpretation. For example, an analyst's name or position, or to clarify a
+                human vs automated interpretation.
             - interpretation-reason: This is the reason or methodology for which a bead has been interpreted.
-            For example, a standard MFI threshold (e.g. 500) was used
+                For example, a standard MFI threshold (e.g. 500) was used
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element type="xs:string" name="adjusted-data-id" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element type="hamlns:id-string" name="adjusted-data-id" minOccurs="0" maxOccurs="unbounded"/>
             <xs:element type="hamlns:classification" name="bead-classification" minOccurs="0" maxOccurs="1"/>
             <xs:element type="hamlns:cdc-score" name="bead-rank" minOccurs="0" maxOccurs="1"/>
             <xs:element type="xs:double" name="mfi-threshold" minOccurs="0" maxOccurs="1"/>
@@ -674,7 +693,7 @@
             - cell-info: Structure containing details on the specificity and identifiers of an individual cell
             - cell-raw-data: Structure containing measured MFI or raw data as measured in the assay.
             - cell-adjusted-data: Structure containing converted MFIs, formulas used,
-            and computation methodology of cell-specific adjusted data.
+                and computation methodology of cell-specific adjusted data.
             - cell-interpretation: Interpretation data on single cell result
         </xs:documentation></xs:annotation>
         <xs:all>
@@ -695,21 +714,21 @@
             Elements:
             -----------
             - cell-id: A string uniquely identifying this cell within the panel.
-            For example, ID may be comprised of [assay-kit lot-number + cell-identifier]
+                For example, ID may be comprised of [assay-kit lot-number + cell-identifier]
             - cell-type: Valid options are "target", "positive-control", "negative-control"
             - cell-source: A text description of the source or origin of the cells being observed.
             - HLA-target-type: This is a PL String containing the HLA phenotype specificity of the cell.
-            This is usually specifying a specific HLA molecule (2 fields of HLA nomenclature), or possibly multiple
-            present molecules.
+                This is usually specifying a specific HLA molecule (2 fields of HLA nomenclature), or possibly multiple
+                present molecules.
             - HLA-target-serological-specificity: This is a PL String containing the determined
-            HLA serological specificity of the cell.
+                HLA serological specificity of the cell.
             - antigen-density: A numerical value specifying the absolute density of antigen present on this cell
             - relative-antigen-density: A numerical value specifying the relative density of antigen present on this
-            cell to be used for comparison within this panel, and possibly for calculations of modified MFI.
+                cell to be used for comparison within this panel, and possibly for calculations of modified MFI.
 
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element type="xs:string" name="cell-id" minOccurs="1" maxOccurs="1" />
+            <xs:element type="hamlns:id-string" name="cell-id" minOccurs="1" maxOccurs="1" />
             <xs:element type="hamlns:bead-type" name="cell-type" minOccurs="1" maxOccurs="1" />
             <xs:element type="xs:string" name="cell-source" minOccurs="0" maxOccurs="1" />
             <xs:element type="hamlns:hla-plstring" name="HLA-target-type" minOccurs="0" maxOccurs="1" />
@@ -728,7 +747,7 @@
             Elements:
             -----------
             - raw-value: Raw measured value, likely an MFI or Channel Value result for this cell and serum
-            No modifications or calculations have been performed on this measurement.
+                No modifications or calculations have been performed on this measurement.
             - raw-percent-cytotoxicity: Percentage of cells which died during an analysis
             - cell-events: How many cells were counted for this observation
         </xs:documentation></xs:annotation>
@@ -747,24 +766,24 @@
             Elements:
             -----------
             - adjusted-data-id: A reference to the adjusted-data-id which is used in this interpretation. This is useful
-            if, for example, a MFI or Ratio threshold is applied. This id refers to the value that was compared
-            to the threshold.
+                if, for example, a MFI or Ratio threshold is applied. This id refers to the value that was compared
+                to the threshold.
             - cell-classification: A text Positive/Negative/Borderline/Unspecified classification.
             - cdc-score: a numerical rank based on percentage of cytotoxicity
-            specifying if there was reactivity on this well.
+                specifying if there was reactivity on this well.
             - mfi-threshold: Use this field to specify the numerical
-            MFI threshold/cutoff which was used to classify a cell. (e.g. 500).
-            This threshold is also used as a channel shift in the context of flow crossmatch
+                MFI threshold/cutoff which was used to classify a cell. (e.g. 500).
+                This threshold is also used as a channel shift in the context of flow crossmatch
             - ratio-threshold: Use this field to specify the numerical
-            MFI ratio threshold/cutoff which was used to classify a cell.
+                MFI ratio threshold/cutoff which was used to classify a cell.
             - classification-entity: This is the individual, software, or entity
-            which has performed a cell interpretation. For example, an analyst's name or position, or to clarify a
-            human vs automated interpretation.
+                which has performed a cell interpretation. For example, an analyst's name or position, or to clarify a
+                human vs automated interpretation.
             - interpretation-reason: This is the reason or methodology for which a cell has been interpreted.
-            For example, a standard MFI threshold (e.g. 500) was used
+                For example, a standard MFI threshold (e.g. 500) was used
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element type="xs:string" name="adjusted-data-id" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element type="hamlns:id-string" name="adjusted-data-id" minOccurs="0" maxOccurs="unbounded"/>
             <xs:element type="hamlns:classification" name="cell-classification" minOccurs="0" maxOccurs="1"/>
             <xs:element type="hamlns:cdc-score" name="cdc-score" minOccurs="0" maxOccurs="1"/>
             <xs:element type="xs:double" name="mfi-threshold" minOccurs="0" maxOccurs="1"/>
@@ -786,19 +805,19 @@
             -----------
             - interpreter-id: A reference to the id of the results interpreter who performed this assay-interpretation
             - interpretation-context: A short summary of the reason for performing the interpretation.
-            For example, "Clinical Interpretation" or "Kidney Transplantation"
+                For example, "Clinical Interpretation" or "Kidney Transplantation"
             - interpretation-context-comment: Further commentary on clinical interpretation of the assay.
-            Ex. "In the context of bone marrow transfusion we have identified these unacceptable
-            specificities"
+                Ex. "In the context of bone marrow transfusion we have identified these unacceptable
+                specificities"
             - specificities: PL String of antibody reactivity. Specificities can be reported multiple times,
-            wherein positive, negative, or questionable antibody reactivity can be separately specified.
+                wherein positive, negative, or questionable antibody reactivity can be separately specified.
             - reject-assay: Boolean if the assay was rejected or not.
             - reject-reason: Freeform Text describing why this assay result was rejected, and which entity made
-            the determination to reject the assay
+                the determination to reject the assay
             - failure-code: An Integer value specifying an assay failure.
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="interpreter-id" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element name="interpreter-id" type="hamlns:id-string" minOccurs="0" maxOccurs="unbounded"/>
             <xs:element name="interpretation-context" type="xs:string" minOccurs="1" maxOccurs="1"/>
             <xs:element name="interpretation-context-comment" type="xs:string" minOccurs="0" maxOccurs="1"/>
             <xs:element name="specificities" type="hamlns:specificities" minOccurs="0" maxOccurs="unbounded"/>
@@ -822,11 +841,30 @@
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element name="specificities-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
-            <xs:element name="specificities-type" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="specificities-type" type="hamlns:specificities-type" minOccurs="0" maxOccurs="1" />
             <xs:element name="specificities-string" type="hamlns:hla-plstring" minOccurs="0" maxOccurs="unbounded" />
             <xs:element name="description" type="xs:string" minOccurs="0" maxOccurs="1" />
         </xs:all>
     </xs:complexType>
+
+    <!-- SPECIFICITIES-TYPE -->
+    <xs:simpleType name="specificities-type-enum">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="Positive"/>
+            <xs:enumeration value="Negative"/>
+            <xs:enumeration value="Acceptable"/>
+            <xs:enumeration value="Unacceptable"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="specificities-type">
+        <xs:annotation><xs:documentation>
+            Classification type for an antigenic specificity group. Standard values include
+            "Positive", "Negative", "Acceptable", and "Unacceptable", joined with xs:string
+            to allow customized or institution-specific specificity classes.
+        </xs:documentation></xs:annotation>
+        <xs:union memberTypes="hamlns:specificities-type-enum xs:string"/>
+    </xs:simpleType>
 
     <!-- DIAGNOSTIC-REPORT -->
     <xs:complexType name="diagnostic-report">
@@ -846,25 +884,25 @@
             Elements:
             -----------
             - report-id: unique identifier for this specific diagnostic report.
-            A standards body may require that a report has a unique identifying identifier.
+                A standards body may require that a report has a unique identifying identifier.
             - report-date: The date on which the report was generated
             - transplant-source: Details or references to the transplant donor or graft source(s) evaluated in this report
             - tissue-type: The type of tissue being analyzed in this report. For example, kidney.
             - patient-antibody-profile: A structure specifying the antibody profile as determined in assays performed
-            and reported in this document
+                and reported in this document
             - accreditation-institution: Name or ID of an accreditation institution
             - signing-authority: Exactly one signing authority is to be provided for the document. This individual
-            is authoritative on signing this document.
+                is authoritative on signing this document.
             - clinical-lab-director: Name or ID of the lab director overseeing the work resulting in this document.
             - performer: An individual responsible for performing the assays within this document.
-            Multiple performers can be reported
+                Multiple performers can be reported
             - results-interpreter: An individual responsible for interpreting the results
-            of assays within this document. Multiple results-interpreters can be reported
+                of assays within this document. Multiple results-interpreters can be reported
             - regulatory-statement: A statement describing the regulatory or accreditation bodies,
-            and which requirements are met within this document.
+                and which requirements are met within this document.
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="report-id" type="xs:string" minOccurs="1" maxOccurs="1" />
+            <xs:element name="report-id" type="hamlns:id-string" minOccurs="1" maxOccurs="1" />
             <xs:element name="report-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
             <xs:element type="hamlns:transplant-source" name="transplant-source" minOccurs="0" maxOccurs="unbounded" />
             <xs:element name="tissue-type" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -887,15 +925,15 @@
             Elements:
             -----------
             - transplant-source-id: An identifier of a transplant source within the namespace of an
-            authority system (e.g., a Eurotransplant donor ID). Must be unique within this document
-            to allow referencing from diagnostic reports.
+                authority system (e.g., a Eurotransplant donor ID). Must be unique within this document
+                to allow referencing from diagnostic reports.
             - evaluation-date: The date (or dateTime) on which the transplant source was evaluated
             - transplant-date: The date (or dateTime) on which the transplantation occurred or is scheduled
             - HLA-target-type: A PL String containing the HLA phenotype specificity of the transplant source
             - transplant-category: Freeform text describing the organ, tissue, or graft category (e.g., "Kidney")
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="transplant-source-id" type="xs:string" minOccurs="1" maxOccurs="1" />
+            <xs:element name="transplant-source-id" type="hamlns:id-string" minOccurs="1" maxOccurs="1" />
             <xs:element name="evaluation-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
             <xs:element name="transplant-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
             <xs:element name="HLA-target-type" type="hamlns:hla-plstring" minOccurs="0" maxOccurs="1" />
@@ -913,11 +951,11 @@
             -----------
             - patient-antibody-date: Date when the profile was generated
             - interpretation-context: The clinical context wherein the profile was generated,
-            for example "Kidney Transplantation Workup"
+                for example "Kidney Transplantation Workup"
             - interpretation-context-comment: More details regarding the interpretation context
             - specificities: A collection of the antigenic specificities as determined by the assays
             - dsa-specificities: A collection of Donor Specific Antibody (DSA) specificities evaluated
-            against a transplant source
+                against a transplant source
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element name="patient-antibody-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
@@ -936,7 +974,7 @@
             Elements:
             -----------
             - dsa-summary: PL String summarizing all identified DSA specificities (e.g., "who#2026-04-19#A24+DR7")
-            - dsa-specificity: Detailed breakdown of each individual DSA specificity and its supporting bead evidence
+            - dsa-specificity: Detailed breakdown of each individual DSA specificity
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element name="dsa-summary" type="hamlns:hla-plstring" minOccurs="0" maxOccurs="1" />
@@ -947,8 +985,7 @@
     <!-- DSA-SPECIFICITY -->
     <xs:complexType name="dsa-specificity">
         <xs:annotation><xs:documentation>
-            An individual Donor Specific Antibody specificity, its clinical classification, and references
-            to supporting target bead observations.
+            An individual Donor Specific Antibody specificity and its clinical classification.
 
             Elements:
             -----------
@@ -959,7 +996,7 @@
         <xs:all>
             <xs:element name="specificities-string" type="hamlns:hla-plstring" minOccurs="0" maxOccurs="unbounded" />
             <xs:element name="dsa-description" type="xs:string" minOccurs="0" maxOccurs="1" />
-            <xs:element name="transplant-source-id" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="transplant-source-id" type="hamlns:id-string" minOccurs="0" maxOccurs="1" />
         </xs:all>
     </xs:complexType>
 
@@ -973,7 +1010,7 @@
             -----------
             - accreditation-body: The name of the body or organization responsible for accrediting this document.
             - accreditation-number: A number specific to the individual who performed accreditation, within the
-            accreditation body namespace
+                accreditation body namespace
         </xs:documentation></xs:annotation>
         <xs:all>
             <xs:element name="accreditation-body" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -995,7 +1032,7 @@
             - role: The role assumed by the signing authority
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="signing-authority-id" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="signing-authority-id" type="hamlns:id-string" minOccurs="0" maxOccurs="1" />
             <xs:element name="signing-authority-name" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="institution" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="address" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -1017,7 +1054,7 @@
             - address: The address of the institution of the lab director.
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="lab-director-id" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="lab-director-id" type="hamlns:id-string" minOccurs="0" maxOccurs="1" />
             <xs:element name="lab-director-name" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="institution" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="address" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -1034,14 +1071,14 @@
             - performer-id: Unique identifier for this performer within the institution's namespace
             - assay-id: A reference to the assay(s) within this document which were performed by this individual
             - performer-type: The role or type of the performer.
-            Perhaps a Technician or Medical Immunologist or Lab Director
+                Perhaps a Technician or Medical Immunologist or Lab Director
             - performer-name: The first and last name of the performer.
             - institution: The institution or employer which is represented by the performer.
             - role: The role of the performer. This is the name of their position within the interpreting laboratory.
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="performer-id" type="xs:string" minOccurs="0" maxOccurs="1" />
-            <xs:element name="assay-id" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+            <xs:element name="performer-id" type="hamlns:id-string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="assay-id" type="hamlns:id-string" minOccurs="0" maxOccurs="unbounded" />
             <xs:element name="performer-type" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="performer-name" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="institution" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -1059,38 +1096,19 @@
             - interpreter-id: Unique identifier for this results-interpreter within the institution's namespace
             - assay-id: A reference to the assay(s) within this document which were interpreted by this individual
             - interpreter-type: The type of the interpreter.
-            Perhaps a Technician or Medical Immunologist
+                Perhaps a Technician or Medical Immunologist
             - interpreter-name: The first and last name of the interpreter.
             - institution: The institution or employer which is represented by the interpreter.
             - role: The role of the interpreter. This is the name of their position within the interpreting laboratory.
         </xs:documentation></xs:annotation>
         <xs:all>
-            <xs:element name="interpreter-id" type="xs:string" minOccurs="0" maxOccurs="1" />
-            <xs:element name="assay-id" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+            <xs:element name="interpreter-id" type="hamlns:id-string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="assay-id" type="hamlns:id-string" minOccurs="0" maxOccurs="unbounded" />
             <xs:element name="interpreter-type" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="interpreter-name" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="institution" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="role" type="xs:string" minOccurs="0" maxOccurs="1" />
         </xs:all>
     </xs:complexType>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 </xs:schema>

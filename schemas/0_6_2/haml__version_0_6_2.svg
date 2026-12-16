@@ -1,0 +1,3506 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd'>
+<svg id='svg' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' onload='loadSVG();'>
+<title>XsdVi</title>
+
+<script type='text/ecmascript'><![CDATA[
+
+  var efBoxes = [];
+  var eSvg = null;
+
+////////// loadSVG()
+  function loadSVG() {
+    efBoxes = getElementsByClassName('box', document.getElementsByTagName('g'));
+    eSvg = document.getElementById('svg');
+    expandAll();
+  }
+
+////////// getElementsByClassName(string, nodeList)
+  function getElementsByClassName(sClass, nlNodes) {
+    var elements = [];
+    for (var i=0; i<nlNodes.length; i++) {
+      if(nlNodes.item(i).nodeType==1 && sClass==nlNodes.item(i).getAttribute('class')) {
+        elements.push(nlNodes.item(i));
+      }
+    }
+    return elements;
+  }
+
+////////// show(string)
+  function show(sId) {
+    var useElement = document.getElementById('s'+sId);
+    var moveNext = false;
+    var eBoxLast;
+    var maxX = 500;
+    
+    if (notPlus(useElement)) {
+      eBoxLast = document.getElementById(sId);
+      setPlus(useElement);
+      for (var i=0; i<efBoxes.length; i++) {
+        var eBox = efBoxes[i];
+        if (moveNext) {
+          move(eBoxLast, eBox);
+        }
+        else if (isDescendant(sId, eBox.id)) {
+          eBox.setAttribute('visibility', 'hidden');
+        }
+        else if (isHigherBranch(sId, eBox.id)) {
+          move(eBoxLast, eBox);
+          moveNext = true;
+        }
+        if (eBox.getAttribute('visibility') != 'hidden') {
+          eBoxLast = eBox;
+          x = xTrans(eBox);
+          if (x > maxX) maxX = x;
+        }
+      }
+    }
+
+    else {
+      setMinus(useElement);
+      var skipDescendantsOf;
+      for (var i=0; i<efBoxes.length; i++) {
+        var eBox = efBoxes[i];
+        if (moveNext) {
+          move(eBoxLast, eBox);
+        }
+        else if (isDescendant(sId, eBox.id) && (!skipDescendantsOf || !isDescendant(skipDescendantsOf.id, eBox.id))) {
+          eBox.setAttribute('visibility', 'visible');
+          move(eBoxLast, eBox);
+          if (nextClosed(eBox)) skipDescendantsOf = eBox;
+        }
+        else if (isHigherBranch(sId, eBox.id)) {
+          move(eBoxLast, eBox);
+          moveNext = true;
+        }
+        if (eBox.getAttribute('visibility') != 'hidden') {
+          eBoxLast = eBox;
+          x = xTrans(eBox);
+          if (x > maxX) maxX = x;
+        }
+      }
+    }
+    setHeight(yTrans(eBoxLast)+71);
+    setWidth(maxX+300);
+  }
+
+////////// collapseAll()
+  function collapseAll() {
+    for (var i=0; i<efBoxes.length; i++) {
+      var eBox = efBoxes[i];
+      var useElement = document.getElementById('s'+eBox.id);
+      if (useElement) setPlus(useElement);
+      if (eBox.id != '_1') eBox.setAttribute('visibility', 'hidden');
+    }
+    setHeight(400);
+    setWidth(500);
+  }
+
+////////// expandAll()
+  function expandAll() {
+    var eBoxLast;
+    var maxX = 0;
+    for (var i=0; i<efBoxes.length; i++) {
+      var eBox = efBoxes[i];
+      var useElement = document.getElementById('s'+eBox.id);
+      if (useElement) setMinus(useElement);
+      move(eBoxLast, eBox);
+      eBox.setAttribute('visibility', 'visible');
+      eBoxLast = eBox;
+      var x = xTrans(eBox);
+      if (x > maxX) maxX = x;
+    }
+    setHeight(yTrans(eBoxLast)+71);
+    setWidth(maxX+300);
+  }
+
+////////// makeVisible(string)
+  function makeVisible(sId) {
+    var childNodes = document.getElementById(sId).childNodes;
+    var hidden = getElementsByClassName('hidden', childNodes);
+    var visible = getElementsByClassName('visible', childNodes);
+    inheritVisibility(hidden);
+    hiddenVisibility(visible);
+  }
+
+////////// makeHidden(string)
+  function makeHidden(sId) {
+    var childNodes = document.getElementById(sId).childNodes;
+    var hidden = getElementsByClassName('hidden', childNodes);
+    var visible = getElementsByClassName('visible', childNodes);
+    inheritVisibility(visible);
+    hiddenVisibility(hidden);
+  }
+
+////////// inheritVisibility(element[])
+  function inheritVisibility(efElements) {
+    for (var i=0; i<efElements.length; i++) {
+      efElements[i].setAttribute('visibility', 'inherit');
+    }
+  }
+
+////////// hiddenVisibility(element[])
+  function hiddenVisibility(efElements) {
+    for (var i=0; i<efElements.length; i++) {
+      efElements[i].setAttribute('visibility', 'hidden');
+    }
+  }
+
+////////// nextClosed(element)
+  function nextClosed(eBox) {
+    var useElement = document.getElementById('s'+eBox.id);
+    return (useElement && !notPlus(useElement));
+  }
+
+////////// isHigherBranch(string, string)
+  function isHigherBranch(sSerialLower, sSerialHigher) {
+    var sLower = sSerialLower.split('_');
+    var sHigher = sSerialHigher.split('_');
+    for (var i=0; i<sLower.length; i++) {
+      if (Number(sHigher[i]) > Number(sLower[i])) return true;
+      else if (Number(sHigher[i]) < Number(sLower[i])) return false;
+    }
+    return false;
+  }
+
+////////// isOnHigherLevel(element, element)
+  function isOnHigherLevel(eBoxLower, eBoxHigher) {
+    var sLower = eBoxLower.id.split('_');
+    var sHigher = eBoxHigher.id.split('_');
+    for (var i=0; i<sLower.length; i++) {
+      if (Number(sHigher[i]) > Number(sLower[i])) return true;
+    }
+    return false;
+  }
+
+////////// isDescendant(string, string)
+  function isDescendant(sSerialAsc, sSerialDesc) {
+    return (sSerialDesc.length > sSerialAsc.length && sSerialDesc.indexOf(sSerialAsc) === 0);
+  }
+
+////////// getParent(element)
+  function getParent(eBox) {
+    var serial = eBox.id.substring(0, eBox.id.lastIndexOf('_'));
+    return document.getElementById(serial);
+  }
+
+////////// move(element, element)
+  function move(eBoxLast, eBox) {
+    if (!eBoxLast) return;
+    if (isOnHigherLevel(eBoxLast, eBox)) {
+      setYTrans(eBox, yTrans(eBoxLast)+71);
+      var parent = getParent(eBox);
+      var line = document.getElementById('p'+eBox.id);
+      if (!parent || !line) return;
+      line.setAttribute('y1', String(yTrans(parent)-yTrans(eBox)+23));
+    }
+    else {
+      setYTrans(eBox, yTrans(eBoxLast));
+    }
+  }
+
+////////// notPlus(element)
+  function notPlus(eUseElement) {
+    return (eUseElement.getAttributeNS('http://www.w3.org/1999/xlink', 'href') != '#plus');
+  }
+
+////////// setPlus(element)
+  function setPlus(eUseElement) {
+    eUseElement.setAttributeNS('http://www.w3.org/1999/xlink', 'href', '#plus');
+  }
+
+////////// setMinus(element)
+  function setMinus(eUseElement) {
+    eUseElement.setAttributeNS('http://www.w3.org/1999/xlink', 'href', '#minus');
+  }
+
+////////// setHeight(number)
+  function setHeight(nHeight) {
+    eSvg.setAttribute('height', nHeight);
+  }
+
+////////// setWidth(number)
+  function setWidth(nWidth) {
+    eSvg.setAttribute('width', nWidth);
+  }
+
+////////// xyTrans(element)
+  function xTrans(eBox) {
+    var transform = eBox.getAttribute('transform');
+    var x = Number(transform.substring(10, Number(transform.length)-1).split(',')[0]);
+    if(!x) x = 0;
+    return x;
+  }
+
+////////// yTrans(element)
+  function yTrans(eBox) {
+    var transform = eBox.getAttribute('transform');
+    var y = Number(transform.substring(10, Number(transform.length)-1).split(',')[1]);
+    if(!y) y = 0;
+    return y;
+  }
+
+////////// setYTrans(element, number)
+  function setYTrans(eBox, nValue) {
+    eBox.setAttribute('transform', 'translate('+xTrans(eBox)+','+nValue+')');
+  }
+
+]]></script>
+
+<defs>
+<style type='text/css'><![CDATA[
+svg {pointer-events: none;}
+text {font-family: arial; font-size: 11px;}
+line, polyline, polygon {fill: none; stroke: black;}
+
+.strong {font-size: 12px; font-weight: bold;}
+.small {font-size: 10px;}
+.big {font-size: 15px; fill: #882222;}
+
+.button {fill: white; stroke: black; pointer-events: all;}
+.shadow {fill: #ccccd8; stroke: none;}
+.connection {fill: none; stroke: #666666;}
+.empty {fill: none; stroke: black;}
+.filled {fill: black; stroke: none;}
+
+.boxelement, .boxany, .boxattribute1, .boxanyattribute {fill: #FFFFBB; stroke: #776633; pointer-events: all;}
+.boxattribute2 {fill: #FFFFBB; stroke: #776633; pointer-events: all; stroke-dasharray: 2;}
+.boxschema, .boxloop, .boxcompositor {fill: #E7EBF3; stroke: #666677;}
+.boxselector, .boxfield, .boxidc {fill: #E0F7B7; stroke: #667733;}
+
+.lax {fill: white; stroke: black;}
+.skip {fill: #cc6666; stroke: black;}
+.strict {fill: black; stroke: none;}
+
+.border {fill: #f9f9f9; stroke: #dddddd;}
+]]></style>
+  <symbol class='button' id='plus'>
+    <rect x='1' y='1' width='10' height='10'/>
+    <line x1='3' y1='6' x2='9' y2='6'/>
+    <line x1='6' y1='3' x2='6' y2='9'/>
+  </symbol>
+  <symbol class='button' id='minus'>
+    <rect x='1' y='1' width='10' height='10'/>
+    <line x1='3' y1='6' x2='9' y2='6'/>
+  </symbol>
+
+</defs>
+<rect class='button' x='300' y='10' width='20' height='20' onclick='collapseAll()'/>
+<line x1='303' y1='20' x2='317' y2='20'/>
+<text x='330' y='20'>collapse all</text>
+<rect class='button' x='400' y='10' width='20' height='20' onclick='expandAll()'/>
+<line x1='403' y1='20' x2='417' y2='20'/>
+<line x1='410' y1='13' x2='410' y2='27'/>
+<text x='430' y='20'>expand all</text>
+
+<g id='_1' class='box' transform='translate(20,50)'>
+<rect class='boxschema' x='0' y='12' width='63' height='21'/>
+<text x='5' y='27'><tspan class='big'>/ </tspan>schema</text>
+<use x='62' y='17' xlink:href='#minus' id='s_1' onclick='show("_1")'/>
+</g>
+
+<g id='_1_1' class='box' transform='translate(128,50)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1")' onmouseout='makeHidden("_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>haml</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1' onclick='show("_1_1")'/>
+</g>
+
+<g id='_1_1_1' class='box' transform='translate(296,50)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1' onclick='show("_1_1_1")'/>
+</g>
+
+<g id='_1_1_1_1' class='box' transform='translate(401,50)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_1")' onmouseout='makeHidden("_1_1_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>haml-id</text>
+<text class='visible' x='5' y='41'>type: hamlid</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_1' onclick='show("_1_1_1_1")'/>
+</g>
+
+<g id='_1_1_1_1_1' class='box' transform='translate(569,50)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_1_1' onclick='show("_1_1_1_1_1")'/>
+</g>
+
+<g id='_1_1_1_1_1_1' class='box' transform='translate(674,50)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_1_1_1")' onmouseout='makeHidden("_1_1_1_1_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>root</text>
+<text class='visible' x='5' y='41'>type: root</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_1_1_2' class='box' transform='translate(674,121)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_1_1_2")' onmouseout='makeHidden("_1_1_1_1_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>extension</text>
+<text class='visible' x='5' y='41'>type: extension</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_1_1_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_2' class='box' transform='translate(401,192)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_2")' onmouseout='makeHidden("_1_1_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>reporting-center</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_3' class='box' transform='translate(401,263)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_3")' onmouseout='makeHidden("_1_1_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>requisition-reason</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4' class='box' transform='translate(401,334)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4")' onmouseout='makeHidden("_1_1_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>patient</text>
+<text class='visible' x='5' y='41'>type: patient</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4' x1='-35' y1='-261' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4' onclick='show("_1_1_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1' class='box' transform='translate(569,334)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1' onclick='show("_1_1_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_1' class='box' transform='translate(674,334)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>patient-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2' class='box' transform='translate(674,405)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>sample</text>
+<text class='visible' x='5' y='41'>type: sample</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2' onclick='show("_1_1_1_4_1_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1' class='box' transform='translate(842,405)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1' onclick='show("_1_1_1_4_1_2_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_1' class='box' transform='translate(947,405)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>sample-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_2' class='box' transform='translate(947,476)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>sample-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_3' class='box' transform='translate(947,547)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>sample-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_4' class='box' transform='translate(947,618)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>testing-laboratory</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5' class='box' transform='translate(947,689)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>working-sample</text>
+<text class='visible' x='5' y='41'>type: working-sample</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5' x1='-35' y1='-261' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='134' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5' onclick='show("_1_1_1_4_1_2_1_5")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1' class='box' transform='translate(1127,689)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1' onclick='show("_1_1_1_4_1_2_1_5_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_1' class='box' transform='translate(1232,689)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>working-sample-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_2' class='box' transform='translate(1232,760)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>treatment-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_3' class='box' transform='translate(1232,831)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>testing-laboratory</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4' class='box' transform='translate(1232,902)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>treatment</text>
+<text class='visible' x='5' y='41'>type: treatment</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_4' onclick='show("_1_1_1_4_1_2_1_5_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1' class='box' transform='translate(1400,902)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_4_1' onclick='show("_1_1_1_4_1_2_1_5_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1_1' class='box' transform='translate(1505,902)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>method</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1_2' class='box' transform='translate(1505,973)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>method-description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1_3' class='box' transform='translate(1505,1044)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>dilution-factor</text>
+<text class='visible' x='5' y='41'>type: int</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1_4' class='box' transform='translate(1505,1115)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>diluent</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1_5' class='box' transform='translate(1505,1186)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>temperature</text>
+<text class='visible' x='5' y='41'>type: float</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_4_1_6' class='box' transform='translate(1505,1257)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_4_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_4_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>time-seconds</text>
+<text class='visible' x='5' y='41'>type: float</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_4_1_6' x1='-35' y1='-332' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5' class='box' transform='translate(1232,1328)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay</text>
+<text class='visible' x='5' y='41'>type: assay</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5' x1='-35' y1='-616' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5' onclick='show("_1_1_1_4_1_2_1_5_1_5")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1' class='box' transform='translate(1400,1328)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_1' class='box' transform='translate(1505,1328)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_2' class='box' transform='translate(1505,1399)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>run-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_3' class='box' transform='translate(1505,1470)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>performer-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_4' class='box' transform='translate(1505,1541)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5' class='box' transform='translate(1505,1612)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-kit</text>
+<text class='visible' x='5' y='41'>type: assay-kit</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1' class='box' transform='translate(1673,1612)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_1' class='box' transform='translate(1778,1612)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2' class='box' transform='translate(1778,1683)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-catalog</text>
+<text class='visible' x='5' y='41'>type: catalog</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1_2' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1' class='box' transform='translate(1946,1683)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_1' class='box' transform='translate(2051,1683)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>kit-manufacturer</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_2' class='box' transform='translate(2051,1754)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>kit-description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_3' class='box' transform='translate(2051,1825)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>catalog-number</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_4' class='box' transform='translate(2051,1896)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>lot-number</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_5' class='box' transform='translate(2051,1967)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>detection-reagent</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_5_1_2_1_5' x1='-35' y1='-261' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3' class='box' transform='translate(1778,2038)'>
+<rect class='shadow' x='3' y='3' width='183' height='46'/>
+<rect class='boxelement' x='0' y='0' width='183' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>detection-reagent-catalog</text>
+<text class='visible' x='5' y='41'>type: catalog</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='182' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1_3' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1' class='box' transform='translate(2006,2038)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_1' class='box' transform='translate(2111,2038)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>kit-manufacturer</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_2' class='box' transform='translate(2111,2109)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>kit-description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_3' class='box' transform='translate(2111,2180)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>catalog-number</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_4' class='box' transform='translate(2111,2251)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>lot-number</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_5' class='box' transform='translate(2111,2322)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>detection-reagent</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_5_1_3_1_5' x1='-35' y1='-261' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_4' class='box' transform='translate(1778,2393)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>protocol-variation</text>
+<text class='visible' x='5' y='41'>type: protocol-variation</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='158' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1_4' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1' class='box' transform='translate(1982,2393)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_1' class='box' transform='translate(2087,2393)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>variation-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_2' class='box' transform='translate(2087,2464)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>variation-description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_5_1_4_1_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_5' class='box' transform='translate(1778,2535)'>
+<rect class='shadow' x='3' y='3' width='171' height='46'/>
+<rect class='boxelement' x='0' y='0' width='171' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-software</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_6' class='box' transform='translate(1778,2606)'>
+<rect class='shadow' x='3' y='3' width='219' height='46'/>
+<rect class='boxelement' x='0' y='0' width='219' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-software-version</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_5_1_7' class='box' transform='translate(1778,2677)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_5_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_5_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>raw-MFI-divider</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_5_1_7' x1='-35' y1='-1042' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6' class='box' transform='translate(1505,2748)'>
+<rect class='shadow' x='3' y='3' width='189' height='46'/>
+<rect class='boxelement' x='0' y='0' width='189' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>target-bead-observation</text>
+<text class='visible' x='5' y='41'>type: target-bead-observation</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='188' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1' class='box' transform='translate(1739,2748)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1' class='box' transform='translate(1844,2748)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-info</text>
+<text class='visible' x='5' y='41'>type: bead-info</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1' class='box' transform='translate(2012,2748)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_1' class='box' transform='translate(2117,2748)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_2' class='box' transform='translate(2117,2819)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-type</text>
+<text class='visible' x='5' y='41'>type: bead-type</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_3' class='box' transform='translate(2117,2890)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>HLA-target-type</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_4' class='box' transform='translate(2117,2961)'>
+<rect class='shadow' x='3' y='3' width='237' height='46'/>
+<rect class='boxelement' x='0' y='0' width='237' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>HLA-target-serological-specificity</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_5' class='box' transform='translate(2117,3032)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>antigen-density</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_6' class='box' transform='translate(2117,3103)'>
+<rect class='shadow' x='3' y='3' width='177' height='46'/>
+<rect class='boxelement' x='0' y='0' width='177' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>relative-antigen-density</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_1_1_1_6' x1='-35' y1='-332' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_2' class='box' transform='translate(1844,3174)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-raw-data</text>
+<text class='visible' x='5' y='41'>type: bead-raw-data</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='128' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_2' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1' class='box' transform='translate(2018,3174)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_1' class='box' transform='translate(2123,3174)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>raw-MFI</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_2' class='box' transform='translate(2123,3245)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-count</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_1_2_1_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3' class='box' transform='translate(1844,3316)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-adjusted-data</text>
+<text class='visible' x='5' y='41'>type: adjusted-data</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='140' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_3' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1' class='box' transform='translate(2030,3316)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_1' class='box' transform='translate(2135,3316)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjusted-data-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_2' class='box' transform='translate(2135,3387)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjustment-method</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_3' class='box' transform='translate(2135,3458)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjusted-mfi</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_4' class='box' transform='translate(2135,3529)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>mfi-ratio</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_5' class='box' transform='translate(2135,3600)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>formula</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_6' class='box' transform='translate(2135,3671)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>plausible</text>
+<text class='visible' x='5' y='41'>type: boolean</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_7' class='box' transform='translate(2135,3742)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>plausible-reason</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_1_3_1_7' x1='-35' y1='-403' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4' class='box' transform='translate(1844,3813)'>
+<rect class='shadow' x='3' y='3' width='165' height='46'/>
+<rect class='boxelement' x='0' y='0' width='165' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-interpretation</text>
+<text class='visible' x='5' y='41'>type: bead-interpretation</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_1_4' x1='-35' y1='-1042' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='164' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_4' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1' class='box' transform='translate(2054,3813)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_1' class='box' transform='translate(2159,3813)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjusted-data-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_2' class='box' transform='translate(2159,3884)'>
+<rect class='shadow' x='3' y='3' width='147' height='46'/>
+<rect class='boxelement' x='0' y='0' width='147' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-classification</text>
+<text class='visible' x='5' y='41'>type: classification</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_3' class='box' transform='translate(2159,3955)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>bead-rank</text>
+<text class='visible' x='5' y='41'>type: cdc-score</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_4' class='box' transform='translate(2159,4026)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>mfi-threshold</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_5' class='box' transform='translate(2159,4097)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>ratio-threshold</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_6' class='box' transform='translate(2159,4168)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>classification-entity</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_7' class='box' transform='translate(2159,4239)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-reason</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_1_4_1_7' x1='-35' y1='-403' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_2' class='box' transform='translate(1739,4310)'>
+<rect class='boxidc' x='0' y='0' width='144' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>beadAdjustedDataKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='143' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_2' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_2_1' class='box' transform='translate(1928,4310)'>
+<rect class='boxselector' x='0' y='8' width='197' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:bead-adjusted-data</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_2_2' class='box' transform='translate(1928,4381)'>
+<rect class='boxfield' x='0' y='8' width='185' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:adjusted-data-id</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_2_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_3' class='box' transform='translate(1739,4452)'>
+<rect class='boxidc' x='0' y='0' width='228' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>beadInterpretationAdjustedDataRef</text>
+<text x='20' y='41'>beadAdjustedDataKey</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_3' x1='-35' y1='-1681' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='227' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_6_3' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_6_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_3_1' class='box' transform='translate(2012,4452)'>
+<rect class='boxselector' x='0' y='8' width='347' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:bead-interpretation/hamlns:adjusted-data-id</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_6_3_2' class='box' transform='translate(2012,4523)'>
+<rect class='boxfield' x='0' y='8' width='60' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>.</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_6_3_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7' class='box' transform='translate(1505,4594)'>
+<rect class='shadow' x='3' y='3' width='189' height='46'/>
+<rect class='boxelement' x='0' y='0' width='189' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>target-cell-observation</text>
+<text class='visible' x='5' y='41'>type: target-cell-observation</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='188' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1' class='box' transform='translate(1739,4594)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1' class='box' transform='translate(1844,4594)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-info</text>
+<text class='visible' x='5' y='41'>type: cell-info</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1' class='box' transform='translate(2012,4594)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_1' class='box' transform='translate(2117,4594)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_2' class='box' transform='translate(2117,4665)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-type</text>
+<text class='visible' x='5' y='41'>type: bead-type</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_3' class='box' transform='translate(2117,4736)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-source</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_4' class='box' transform='translate(2117,4807)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>HLA-target-type</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_5' class='box' transform='translate(2117,4878)'>
+<rect class='shadow' x='3' y='3' width='237' height='46'/>
+<rect class='boxelement' x='0' y='0' width='237' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>HLA-target-serological-specificity</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_6' class='box' transform='translate(2117,4949)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>antigen-density</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_7' class='box' transform='translate(2117,5020)'>
+<rect class='shadow' x='3' y='3' width='177' height='46'/>
+<rect class='boxelement' x='0' y='0' width='177' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>relative-antigen-density</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_1_1_1_7' x1='-35' y1='-403' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_2' class='box' transform='translate(1844,5091)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-raw-data</text>
+<text class='visible' x='5' y='41'>type: cell-raw-data</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='128' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_2' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1' class='box' transform='translate(2018,5091)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_1' class='box' transform='translate(2123,5091)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>raw-value</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_2' class='box' transform='translate(2123,5162)'>
+<rect class='shadow' x='3' y='3' width='177' height='46'/>
+<rect class='boxelement' x='0' y='0' width='177' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>raw-percent-cytotoxicity</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_3' class='box' transform='translate(2123,5233)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-events</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_1_2_1_3' x1='-35' y1='-119' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3' class='box' transform='translate(1844,5304)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-adjusted-data</text>
+<text class='visible' x='5' y='41'>type: adjusted-data</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='140' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_3' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1' class='box' transform='translate(2030,5304)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_1' class='box' transform='translate(2135,5304)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjusted-data-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_2' class='box' transform='translate(2135,5375)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjustment-method</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_3' class='box' transform='translate(2135,5446)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjusted-mfi</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_4' class='box' transform='translate(2135,5517)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>mfi-ratio</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_5' class='box' transform='translate(2135,5588)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>formula</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_6' class='box' transform='translate(2135,5659)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>plausible</text>
+<text class='visible' x='5' y='41'>type: boolean</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_7' class='box' transform='translate(2135,5730)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>plausible-reason</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_1_3_1_7' x1='-35' y1='-403' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4' class='box' transform='translate(1844,5801)'>
+<rect class='shadow' x='3' y='3' width='165' height='46'/>
+<rect class='boxelement' x='0' y='0' width='165' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-interpretation</text>
+<text class='visible' x='5' y='41'>type: cell-interpretation</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_1_4' x1='-35' y1='-1184' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='164' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_4' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1' class='box' transform='translate(2054,5801)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_1' class='box' transform='translate(2159,5801)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>adjusted-data-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_2' class='box' transform='translate(2159,5872)'>
+<rect class='shadow' x='3' y='3' width='147' height='46'/>
+<rect class='boxelement' x='0' y='0' width='147' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cell-classification</text>
+<text class='visible' x='5' y='41'>type: classification</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_3' class='box' transform='translate(2159,5943)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>cdc-score</text>
+<text class='visible' x='5' y='41'>type: cdc-score</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_4' class='box' transform='translate(2159,6014)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>mfi-threshold</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_5' class='box' transform='translate(2159,6085)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>ratio-threshold</text>
+<text class='visible' x='5' y='41'>type: double</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_6' class='box' transform='translate(2159,6156)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>classification-entity</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_7' class='box' transform='translate(2159,6227)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-reason</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_1_4_1_7' x1='-35' y1='-403' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_2' class='box' transform='translate(1739,6298)'>
+<rect class='boxidc' x='0' y='0' width='144' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>cellAdjustedDataKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='143' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_2' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_2_1' class='box' transform='translate(1928,6298)'>
+<rect class='boxselector' x='0' y='8' width='197' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:cell-adjusted-data</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_2_2' class='box' transform='translate(1928,6369)'>
+<rect class='boxfield' x='0' y='8' width='185' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:adjusted-data-id</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_2_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_3' class='box' transform='translate(1739,6440)'>
+<rect class='boxidc' x='0' y='0' width='228' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>cellInterpretationAdjustedDataRef</text>
+<text x='20' y='41'>cellAdjustedDataKey</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_3' x1='-35' y1='-1823' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='227' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_7_3' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_7_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_3_1' class='box' transform='translate(2012,6440)'>
+<rect class='boxselector' x='0' y='8' width='347' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:cell-interpretation/hamlns:adjusted-data-id</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_7_3_2' class='box' transform='translate(2012,6511)'>
+<rect class='boxfield' x='0' y='8' width='60' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>.</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_7_3_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8' class='box' transform='translate(1505,6582)'>
+<rect class='shadow' x='3' y='3' width='171' height='46'/>
+<rect class='boxelement' x='0' y='0' width='171' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-interpretation</text>
+<text class='visible' x='5' y='41'>type: assay-interpretation</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_8' x1='-35' y1='-5231' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='170' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_8' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_8")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1' class='box' transform='translate(1721,6582)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_8_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_8_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_1' class='box' transform='translate(1826,6582)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpreter-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_2' class='box' transform='translate(1826,6653)'>
+<rect class='shadow' x='3' y='3' width='165' height='46'/>
+<rect class='boxelement' x='0' y='0' width='165' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-context</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_3' class='box' transform='translate(1826,6724)'>
+<rect class='shadow' x='3' y='3' width='213' height='46'/>
+<rect class='boxelement' x='0' y='0' width='213' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-context-comment</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4' class='box' transform='translate(1826,6795)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities</text>
+<text class='visible' x='5' y='41'>type: specificities</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='128' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_8_1_4' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_8_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1' class='box' transform='translate(2000,6795)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1' onclick='show("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_1' class='box' transform='translate(2105,6795)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_2' class='box' transform='translate(2105,6866)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_3' class='box' transform='translate(2105,6937)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_3")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-string</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_4' class='box' transform='translate(2105,7008)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_4")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_8_1_4_1_4' x1='-35' y1='-190' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_5' class='box' transform='translate(1826,7079)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_5")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>reject-assay</text>
+<text class='visible' x='5' y='41'>type: boolean</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_6' class='box' transform='translate(1826,7150)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_6")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>reject-reason</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_1_8_1_7' class='box' transform='translate(1826,7221)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_2_1_5_1_5_1_8_1_7")' onmouseout='makeHidden("_1_1_1_4_1_2_1_5_1_5_1_8_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>failure-code</text>
+<text class='visible' x='5' y='41'>type: integer</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_1_8_1_7' x1='-35' y1='-616' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_2' class='box' transform='translate(1400,7292)'>
+<rect class='boxidc' x='0' y='0' width='150' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>uniqueBeadIdPerAssay</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='149' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_2' onclick='show("_1_1_1_4_1_2_1_5_1_5_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_2_1' class='box' transform='translate(1595,7292)'>
+<rect class='boxselector' x='0' y='8' width='329' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:target-bead-observation/hamlns:bead-info</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_2_2' class='box' transform='translate(1595,7363)'>
+<rect class='boxfield' x='0' y='8' width='131' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:bead-id</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_2_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_3' class='box' transform='translate(1400,7434)'>
+<rect class='boxidc' x='0' y='0' width='150' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>uniqueCellIdPerAssay</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_3' x1='-35' y1='-6083' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='149' y='17' xlink:href='#minus' id='s_1_1_1_4_1_2_1_5_1_5_3' onclick='show("_1_1_1_4_1_2_1_5_1_5_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_3_1' class='box' transform='translate(1595,7434)'>
+<rect class='boxselector' x='0' y='8' width='329' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:target-cell-observation/hamlns:cell-info</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_2_1_5_1_5_3_2' class='box' transform='translate(1595,7505)'>
+<rect class='boxfield' x='0' y='8' width='131' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:cell-id</text>
+<line class='connection' id='p_1_1_1_4_1_2_1_5_1_5_3_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3' class='box' transform='translate(674,7576)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>diagnostic-report</text>
+<text class='visible' x='5' y='41'>type: diagnostic-report</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3' x1='-35' y1='-7219' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='152' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3' onclick='show("_1_1_1_4_1_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1' class='box' transform='translate(872,7576)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1' onclick='show("_1_1_1_4_1_3_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_1' class='box' transform='translate(977,7576)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>report-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_2' class='box' transform='translate(977,7647)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>report-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3' class='box' transform='translate(977,7718)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>transplant-source</text>
+<text class='visible' x='5' y='41'>type: transplant-source</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='152' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_3' onclick='show("_1_1_1_4_1_3_1_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3_1' class='box' transform='translate(1175,7718)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_3_1' onclick='show("_1_1_1_4_1_3_1_3_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3_1_1' class='box' transform='translate(1280,7718)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_3_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_3_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>transplant-source-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3_1_2' class='box' transform='translate(1280,7789)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_3_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_3_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>evaluation-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3_1_3' class='box' transform='translate(1280,7860)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_3_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_3_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>transplant-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3_1_4' class='box' transform='translate(1280,7931)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_3_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_3_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>HLA-target-type</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_3_1_5' class='box' transform='translate(1280,8002)'>
+<rect class='shadow' x='3' y='3' width='147' height='46'/>
+<rect class='boxelement' x='0' y='0' width='147' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_3_1_5")' onmouseout='makeHidden("_1_1_1_4_1_3_1_3_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>transplant-category</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_3_1_5' x1='-35' y1='-261' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_4' class='box' transform='translate(977,8073)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>tissue-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5' class='box' transform='translate(977,8144)'>
+<rect class='shadow' x='3' y='3' width='195' height='46'/>
+<rect class='boxelement' x='0' y='0' width='195' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>patient-antibody-profile</text>
+<text class='visible' x='5' y='41'>type: patient-antibody-profile</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='194' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5' onclick='show("_1_1_1_4_1_3_1_5")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1' class='box' transform='translate(1217,8144)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1' onclick='show("_1_1_1_4_1_3_1_5_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_1' class='box' transform='translate(1322,8144)'>
+<rect class='shadow' x='3' y='3' width='159' height='46'/>
+<rect class='boxelement' x='0' y='0' width='159' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>patient-antibody-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_2' class='box' transform='translate(1322,8215)'>
+<rect class='shadow' x='3' y='3' width='165' height='46'/>
+<rect class='boxelement' x='0' y='0' width='165' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-context</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_3' class='box' transform='translate(1322,8286)'>
+<rect class='shadow' x='3' y='3' width='213' height='46'/>
+<rect class='boxelement' x='0' y='0' width='213' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpretation-context-comment</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_4' class='box' transform='translate(1322,8357)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities</text>
+<text class='visible' x='5' y='41'>type: specificities</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='128' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1_4' onclick='show("_1_1_1_4_1_3_1_5_1_4")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_4_1' class='box' transform='translate(1496,8357)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1_4_1' onclick='show("_1_1_1_4_1_3_1_5_1_4_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_4_1_1' class='box' transform='translate(1601,8357)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_4_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-date</text>
+<text class='visible' x='5' y='41'>type: date</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_4_1_2' class='box' transform='translate(1601,8428)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_4_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_4_1_3' class='box' transform='translate(1601,8499)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_4_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-string</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_4_1_4' class='box' transform='translate(1601,8570)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_4_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_4_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_5_1_4_1_4' x1='-35' y1='-190' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5' class='box' transform='translate(1322,8641)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>dsa-specificities</text>
+<text class='visible' x='5' y='41'>type: dsa-specificities</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_5_1_5' x1='-35' y1='-474' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='152' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1_5' onclick='show("_1_1_1_4_1_3_1_5_1_5")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1' class='box' transform='translate(1520,8641)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1_5_1' onclick='show("_1_1_1_4_1_3_1_5_1_5_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1_1' class='box' transform='translate(1625,8641)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_5_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>dsa-summary</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1_2' class='box' transform='translate(1625,8712)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_5_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>dsa-specificity</text>
+<text class='visible' x='5' y='41'>type: dsa-specificity</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_5_1_5_1_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='140' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1_5_1_2' onclick='show("_1_1_1_4_1_3_1_5_1_5_1_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1_2_1' class='box' transform='translate(1811,8712)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_5_1_5_1_2_1' onclick='show("_1_1_1_4_1_3_1_5_1_5_1_2_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1_2_1_1' class='box' transform='translate(1916,8712)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5_1_2_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_5_1_2_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>specificities-string</text>
+<text class='visible' x='5' y='41'>type: hla-plstring</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1_2_1_2' class='box' transform='translate(1916,8783)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5_1_2_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_5_1_2_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>dsa-description</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_5_1_5_1_2_1_3' class='box' transform='translate(1916,8854)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_5_1_5_1_2_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_5_1_5_1_2_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>transplant-source-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_5_1_5_1_2_1_3' x1='-35' y1='-119' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_6' class='box' transform='translate(977,8925)'>
+<rect class='shadow' x='3' y='3' width='201' height='46'/>
+<rect class='boxelement' x='0' y='0' width='201' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_6")' onmouseout='makeHidden("_1_1_1_4_1_3_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>accreditation-institution</text>
+<text class='visible' x='5' y='41'>type: accreditation-institution</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='200' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_6' onclick='show("_1_1_1_4_1_3_1_6")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_6_1' class='box' transform='translate(1223,8925)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_6_1' onclick='show("_1_1_1_4_1_3_1_6_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_6_1_1' class='box' transform='translate(1328,8925)'>
+<rect class='shadow' x='3' y='3' width='141' height='46'/>
+<rect class='boxelement' x='0' y='0' width='141' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_6_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_6_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>accreditation-body</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_6_1_2' class='box' transform='translate(1328,8996)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_6_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_6_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>accreditation-number</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_6_1_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7' class='box' transform='translate(977,9067)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_7")' onmouseout='makeHidden("_1_1_1_4_1_3_1_7")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>signing-authority</text>
+<text class='visible' x='5' y='41'>type: signing-authority</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='152' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_7' onclick='show("_1_1_1_4_1_3_1_7")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7_1' class='box' transform='translate(1175,9067)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_7_1' onclick='show("_1_1_1_4_1_3_1_7_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7_1_1' class='box' transform='translate(1280,9067)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_7_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_7_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>signing-authority-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7_1_2' class='box' transform='translate(1280,9138)'>
+<rect class='shadow' x='3' y='3' width='165' height='46'/>
+<rect class='boxelement' x='0' y='0' width='165' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_7_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_7_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>signing-authority-name</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7_1_3' class='box' transform='translate(1280,9209)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_7_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_7_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>institution</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7_1_4' class='box' transform='translate(1280,9280)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_7_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_7_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>address</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_7_1_5' class='box' transform='translate(1280,9351)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_7_1_5")' onmouseout='makeHidden("_1_1_1_4_1_3_1_7_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>role</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_7_1_5' x1='-35' y1='-261' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_8' class='box' transform='translate(977,9422)'>
+<rect class='shadow' x='3' y='3' width='177' height='46'/>
+<rect class='boxelement' x='0' y='0' width='177' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_8")' onmouseout='makeHidden("_1_1_1_4_1_3_1_8")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>clinical-lab-director</text>
+<text class='visible' x='5' y='41'>type: clinical-lab-director</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='176' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_8' onclick='show("_1_1_1_4_1_3_1_8")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_8_1' class='box' transform='translate(1199,9422)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_8_1' onclick='show("_1_1_1_4_1_3_1_8_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_8_1_1' class='box' transform='translate(1304,9422)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_8_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_8_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>lab-director-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_8_1_2' class='box' transform='translate(1304,9493)'>
+<rect class='shadow' x='3' y='3' width='135' height='46'/>
+<rect class='boxelement' x='0' y='0' width='135' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_8_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_8_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>lab-director-name</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_8_1_3' class='box' transform='translate(1304,9564)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_8_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_8_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>institution</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_8_1_4' class='box' transform='translate(1304,9635)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_8_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_8_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>address</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_8_1_4' x1='-35' y1='-190' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9' class='box' transform='translate(977,9706)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>performer</text>
+<text class='visible' x='5' y='41'>type: performer</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='122' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_9' onclick='show("_1_1_1_4_1_3_1_9")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1' class='box' transform='translate(1145,9706)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_9_1' onclick='show("_1_1_1_4_1_3_1_9_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1_1' class='box' transform='translate(1250,9706)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>performer-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1_2' class='box' transform='translate(1250,9777)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1_3' class='box' transform='translate(1250,9848)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>performer-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1_4' class='box' transform='translate(1250,9919)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>performer-name</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1_5' class='box' transform='translate(1250,9990)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_5")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>institution</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_9_1_6' class='box' transform='translate(1250,10061)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_9_1_6")' onmouseout='makeHidden("_1_1_1_4_1_3_1_9_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>role</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_9_1_6' x1='-35' y1='-332' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10' class='box' transform='translate(977,10132)'>
+<rect class='shadow' x='3' y='3' width='165' height='46'/>
+<rect class='boxelement' x='0' y='0' width='165' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>results-interpreter</text>
+<text class='visible' x='5' y='41'>type: results-interpreter</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='164' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_10' onclick='show("_1_1_1_4_1_3_1_10")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1' class='box' transform='translate(1187,10132)'>
+<rect class='boxcompositor' x='0' y='8' width='60' height='31' rx='9'/>
+<circle cx='42' cy='14' r='2'/>
+<circle cx='42' cy='23' r='2'/>
+<circle cx='42' cy='32' r='2'/>
+<line x1='26' y1='23' x2='42' y2='23'/>
+<polyline points='42,32 34,32 34,14 42,14'/>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='59' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_1_10_1' onclick='show("_1_1_1_4_1_3_1_10_1")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1_1' class='box' transform='translate(1292,10132)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_1")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10_1_1")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpreter-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1_2' class='box' transform='translate(1292,10203)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_2")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10_1_2")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>assay-id</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1_3' class='box' transform='translate(1292,10274)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_3")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10_1_3")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpreter-type</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1_4' class='box' transform='translate(1292,10345)'>
+<rect class='shadow' x='3' y='3' width='129' height='46'/>
+<rect class='boxelement' x='0' y='0' width='129' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_4")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10_1_4")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>interpreter-name</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1_5' class='box' transform='translate(1292,10416)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_5")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10_1_5")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>institution</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_10_1_6' class='box' transform='translate(1292,10487)'>
+<rect class='shadow' x='3' y='3' width='123' height='46'/>
+<rect class='boxelement' x='0' y='0' width='123' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_10_1_6")' onmouseout='makeHidden("_1_1_1_4_1_3_1_10_1_6")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>role</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_10_1_6' x1='-35' y1='-332' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_1_11' class='box' transform='translate(977,10558)'>
+<rect class='shadow' x='3' y='3' width='153' height='46'/>
+<rect class='boxelement' x='0' y='0' width='153' height='46'
+onmouseover='makeVisible("_1_1_1_4_1_3_1_11")' onmouseout='makeHidden("_1_1_1_4_1_3_1_11")'/>
+<text class='visible' x='5' y='13'>urn:HAML.Namespace</text>
+<text class='hidden' visibility='hidden' x='5' y='13'>nillable: 0</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>abstract: 0</text>
+<text class='strong' x='5' y='27'>regulatory-statement</text>
+<text class='visible' x='5' y='41'>type: string</text>
+<text x='5' y='59'>0..1</text>
+<line class='connection' id='p_1_1_1_4_1_3_1_11' x1='-35' y1='-2959' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_2' class='box' transform='translate(872,10629)'>
+<rect class='boxidc' x='0' y='0' width='144' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>transplantSourceKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='143' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_2' onclick='show("_1_1_1_4_1_3_2")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_2_1' class='box' transform='translate(1061,10629)'>
+<rect class='boxselector' x='0' y='8' width='191' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:transplant-source</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_2_2' class='box' transform='translate(1061,10700)'>
+<rect class='boxfield' x='0' y='8' width='209' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:transplant-source-id</text>
+<line class='connection' id='p_1_1_1_4_1_3_2_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_3' class='box' transform='translate(872,10771)'>
+<rect class='boxidc' x='0' y='0' width='162' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>dsaTransplantSourceRef</text>
+<text x='20' y='41'>transplantSourceKey</text>
+<line class='connection' id='p_1_1_1_4_1_3_3' x1='-35' y1='-3172' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='161' y='17' xlink:href='#minus' id='s_1_1_1_4_1_3_3' onclick='show("_1_1_1_4_1_3_3")'/>
+</g>
+
+<g id='_1_1_1_4_1_3_3_1' class='box' transform='translate(1079,10771)'>
+<rect class='boxselector' x='0' y='8' width='521' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:patient-antibody-profile/hamlns:dsa-specificities/hamlns:dsa-specificity</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_1_3_3_2' class='box' transform='translate(1079,10842)'>
+<rect class='boxfield' x='0' y='8' width='209' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:transplant-source-id</text>
+<line class='connection' id='p_1_1_1_4_1_3_3_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_2' class='box' transform='translate(569,10913)'>
+<rect class='boxidc' x='0' y='0' width='138' height='46' rx='9'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='5' y='27'><tspan class='big'>U </tspan>performerKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='137' y='17' xlink:href='#minus' id='s_1_1_1_4_2' onclick='show("_1_1_1_4_2")'/>
+</g>
+
+<g id='_1_1_1_4_2_1' class='box' transform='translate(752,10913)'>
+<rect class='boxselector' x='0' y='8' width='293' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:diagnostic-report/hamlns:performer</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_2_2' class='box' transform='translate(752,10984)'>
+<rect class='boxfield' x='0' y='8' width='161' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:performer-id</text>
+<line class='connection' id='p_1_1_1_4_2_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_3' class='box' transform='translate(569,11055)'>
+<rect class='boxidc' x='0' y='0' width='153' height='46' rx='9'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='5' y='27'><tspan class='big'>U </tspan>resultsInterpreterKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='152' y='17' xlink:href='#minus' id='s_1_1_1_4_3' onclick='show("_1_1_1_4_3")'/>
+</g>
+
+<g id='_1_1_1_4_3_1' class='box' transform='translate(767,11055)'>
+<rect class='boxselector' x='0' y='8' width='353' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:diagnostic-report/hamlns:results-interpreter</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_3_2' class='box' transform='translate(767,11126)'>
+<rect class='boxfield' x='0' y='8' width='173' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:interpreter-id</text>
+<line class='connection' id='p_1_1_1_4_3_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_4' class='box' transform='translate(569,11197)'>
+<rect class='boxidc' x='0' y='0' width='138' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>patientAssayKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='137' y='17' xlink:href='#minus' id='s_1_1_1_4_4' onclick='show("_1_1_1_4_4")'/>
+</g>
+
+<g id='_1_1_1_4_4_1' class='box' transform='translate(752,11197)'>
+<rect class='boxselector' x='0' y='8' width='335' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:sample/hamlns:working-sample/hamlns:assay</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_4_2' class='box' transform='translate(752,11268)'>
+<rect class='boxfield' x='0' y='8' width='137' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:assay-id</text>
+<line class='connection' id='p_1_1_1_4_4_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_5' class='box' transform='translate(569,11339)'>
+<rect class='boxidc' x='0' y='0' width='138' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>assayPerformerRef</text>
+<text x='20' y='41'>performerKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='137' y='17' xlink:href='#minus' id='s_1_1_1_4_5' onclick='show("_1_1_1_4_5")'/>
+</g>
+
+<g id='_1_1_1_4_5_1' class='box' transform='translate(752,11339)'>
+<rect class='boxselector' x='0' y='8' width='455' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:sample/hamlns:working-sample/hamlns:assay/hamlns:performer-id</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_5_2' class='box' transform='translate(752,11410)'>
+<rect class='boxfield' x='0' y='8' width='60' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>.</text>
+<line class='connection' id='p_1_1_1_4_5_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_6' class='box' transform='translate(569,11481)'>
+<rect class='boxidc' x='0' y='0' width='156' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>assayInterpreterRef</text>
+<text x='20' y='41'>resultsInterpreterKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='155' y='17' xlink:href='#minus' id='s_1_1_1_4_6' onclick='show("_1_1_1_4_6")'/>
+</g>
+
+<g id='_1_1_1_4_6_1' class='box' transform='translate(770,11481)'>
+<rect class='boxselector' x='0' y='8' width='635' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:sample/hamlns:working-sample/hamlns:assay/hamlns:assay-interpretation/hamlns:interpreter-id</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_6_2' class='box' transform='translate(770,11552)'>
+<rect class='boxfield' x='0' y='8' width='60' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>.</text>
+<line class='connection' id='p_1_1_1_4_6_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_7' class='box' transform='translate(569,11623)'>
+<rect class='boxidc' x='0' y='0' width='144' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>interpreterAssayRef</text>
+<text x='20' y='41'>patientAssayKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='143' y='17' xlink:href='#minus' id='s_1_1_1_4_7' onclick='show("_1_1_1_4_7")'/>
+</g>
+
+<g id='_1_1_1_4_7_1' class='box' transform='translate(758,11623)'>
+<rect class='boxselector' x='0' y='8' width='449' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:diagnostic-report/hamlns:results-interpreter/hamlns:assay-id</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_7_2' class='box' transform='translate(758,11694)'>
+<rect class='boxfield' x='0' y='8' width='60' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>.</text>
+<line class='connection' id='p_1_1_1_4_7_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_1_4_8' class='box' transform='translate(569,11765)'>
+<rect class='boxidc' x='0' y='0' width='138' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<polygon points='11,42 11,32 17,37'/>
+<line x1='4' y1='37' x2='11' y2='37'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>performerAssayRef</text>
+<text x='20' y='41'>patientAssayKey</text>
+<line class='connection' id='p_1_1_1_4_8' x1='-35' y1='-11408' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='137' y='17' xlink:href='#minus' id='s_1_1_1_4_8' onclick='show("_1_1_1_4_8")'/>
+</g>
+
+<g id='_1_1_1_4_8_1' class='box' transform='translate(752,11765)'>
+<rect class='boxselector' x='0' y='8' width='389' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:diagnostic-report/hamlns:performer/hamlns:assay-id</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_1_4_8_2' class='box' transform='translate(752,11836)'>
+<rect class='boxfield' x='0' y='8' width='60' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>.</text>
+<line class='connection' id='p_1_1_1_4_8_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_2' class='box' transform='translate(296,11907)'>
+<rect class='shadow' x='3' y='3' width='129' height='46' rx='9'/>
+<rect class='boxattribute1' x='0' y='0' width='129' height='46' rx='9'
+onmouseover='makeVisible("_1_1_2")' onmouseout='makeHidden("_1_1_2")'/>
+<text class='hidden' visibility='hidden' x='5' y='13'>fixed: 0.6.2</text>
+<text class='strong' x='5' y='27'><tspan class='big'>@</tspan> version</text>
+<text class='visible' x='5' y='41'>type: anySimpleType</text>
+<text class='hidden' visibility='hidden' x='5' y='41'>use: required</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_3' class='box' transform='translate(296,11978)'>
+<rect class='boxidc' x='0' y='0' width='138' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>patientKey</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+<use x='137' y='17' xlink:href='#minus' id='s_1_1_3' onclick='show("_1_1_3")'/>
+</g>
+
+<g id='_1_1_3_1' class='box' transform='translate(479,11978)'>
+<rect class='boxselector' x='0' y='8' width='131' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>./hamlns:patient</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_3_2' class='box' transform='translate(479,12049)'>
+<rect class='boxfield' x='0' y='8' width='149' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:patient-id</text>
+<line class='connection' id='p_1_1_3_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+<g id='_1_1_4' class='box' transform='translate(296,12120)'>
+<rect class='boxidc' x='0' y='0' width='138' height='46' rx='9'/>
+<circle class='empty' cx='9' cy='8' r='3'/>
+<polyline points='9,11 9,25 13,25'/>
+<line x1='10' y1='21' x2='13' y2='21'/>
+<line x1='10' y1='23' x2='13' y2='23'/>
+<text x='20' y='13'>urn:HAML.Namespace</text>
+<text class='strong' x='20' y='27'>documentAssayKey</text>
+<line class='connection' id='p_1_1_4' x1='-35' y1='-12047' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+<use x='137' y='17' xlink:href='#minus' id='s_1_1_4' onclick='show("_1_1_4")'/>
+</g>
+
+<g id='_1_1_4_1' class='box' transform='translate(479,12120)'>
+<rect class='boxselector' x='0' y='8' width='125' height='31' rx='9'/>
+<circle cx='12' cy='17' r='3'/>
+<circle class='empty' cx='12' cy='28' r='2'/>
+<polyline points='5,22 12,17 20,17'/>
+<line x1='14' y1='28' x2='20' y2='28'/>
+<text x='25' y='27'>.//hamlns:assay</text>
+<line class='connection' x1='-35' y1='23' x2='0' y2='23'/>
+</g>
+
+<g id='_1_1_4_2' class='box' transform='translate(479,12191)'>
+<rect class='boxfield' x='0' y='8' width='137' height='31' rx='9'/>
+<rect class='empty' x='6' y='17' width='12' height='12'/>
+<rect class='empty' x='8' y='19' width='8' height='8'/>
+<text x='25' y='27'>./hamlns:assay-id</text>
+<line class='connection' id='p_1_1_4_2' x1='-35' y1='-48' x2='-35' y2='-40'/>
+<path class='connection' d='M-35,-40 Q-35,15 0,23'/>
+</g>
+
+</svg>

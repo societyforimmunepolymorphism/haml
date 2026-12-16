@@ -7,7 +7,6 @@
         elementFormDefault="qualified" attributeFormDefault="unqualified"
         targetNamespace="urn:HAML.Namespace"
         version="0.6.2">
-    <!---->
 
     <!-- HAML -->
     <xs:element name="haml">
@@ -39,22 +38,80 @@
             <xs:attribute name="version" use="required" fixed="0.6.2"/>
         </xs:complexType>
 
-        <!-- Identity Constraints / Foreign Key Enforcement -->
-
-        <!-- 1. Patient Uniqueness: patient-id uniquely identifies a patient within this document -->
+        <!-- Patient Uniqueness: patient-id uniquely identifies a patient within this document -->
         <xs:key name="patientKey">
             <xs:selector xpath="hamlns:patient" />
             <xs:field xpath="hamlns:patient-id" />
         </xs:key>
 
-        <!-- 2. Assay Uniqueness: assay-id must be unique across the entire document for unambiguous referencing -->
+        <!-- Assay Uniqueness: assay-id must be unique across the entire document for unambiguous referencing -->
         <xs:key name="documentAssayKey">
             <xs:selector xpath=".//hamlns:assay" />
             <xs:field xpath="hamlns:assay-id" />
         </xs:key>
     </xs:element>
 
-    <!-- TOP-LEVEL ELEMENTS WITH LOCAL SCOPED IDENTITY CONSTRAINTS -->
+    <!-- HAMLID -->
+    <xs:complexType name="hamlid">
+        <xs:annotation><xs:documentation>
+            Specifies a unique identifier for this HAML document.  This id follows
+            the HL7 standard for uniqueness using a two-part key.  'root' is the
+            unique organization identifier publicly registered for your organization.
+            'extension' is the unique document id managed internally for your
+            organization, but must be unique and identify this specific HML document.
+            Together root and extension guarantee global uniqueness.
+
+            http://www.oid-info.com/faq.htm
+            http://www.hl7.org/oid/index.cfm
+
+            Elements:
+            -----------
+            - root:  Unique publicly registered identifier for the HAML
+            creator's organization.
+            (ex: NMDP HL7 id is "2.16.840.1.113883.3.1470")
+            Format is expected to be a string of digits and dot
+            delimiters.  (required)
+            - extension:   A unique document identifier managed internally by the
+            organization specified in 'root'. Can be any alphanumeric
+            format desired by the organization. (ex: "haml-0.9.7-123456789.23a")
+            (optional and must be at least 1 non-whitespace character
+            long)
+            NOTE - If extension is NOT included, the unique document
+            identifier is expected to be appended at the end of the root
+            identifier above in accordance with HL7 practices.
+        </xs:documentation></xs:annotation>
+        <xs:all>
+            <xs:element type="hamlns:root" name="root" minOccurs="0" maxOccurs="1"/>
+            <xs:element type="hamlns:extension" name="extension" minOccurs="0" maxOccurs="1"/>
+        </xs:all>
+    </xs:complexType>
+
+    <!-- HAMLID : ROOT -->
+    <xs:simpleType name="root">
+        <xs:annotation><xs:documentation>
+            Unique publicly registered identifier for the HAML creator's organization.
+            This can be an HL7 compliant field (ex: NMDP is "2.16.840.1.113883.3.1470")
+            The format can also be a UUID like "5177ec14-495b-4fea-a8fc-de1311f241cd".
+            Format is expected to be a string of digits and dot or hyphen delimiters.
+        </xs:documentation></xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:pattern value="([0-9a-zA-Z\.\-])+" />
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- HAMLID : EXTENSION -->
+    <xs:simpleType name="extension">
+        <xs:annotation><xs:documentation>
+            A unique document identifier managed internally by the
+            organization specified in 'root'. Can be any alphanumeric
+            format desired by the organization. (ex: "haml-0.9.7-123456789.23a")
+            (not required but must be at least 1 non-whitespace character long and
+            guarantee uniqueness) -> if compliant to FHIR, this is required
+        </xs:documentation></xs:annotation>
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1" />
+        </xs:restriction>
+    </xs:simpleType>
 
     <!-- PATIENT ELEMENT -->
     <xs:element name="patient" type="hamlns:patient">
@@ -93,6 +150,34 @@
             <xs:field xpath="." />
         </xs:keyref>
     </xs:element>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <!-- DIAGNOSTIC-REPORT ELEMENT -->
     <xs:element name="diagnostic-report" type="hamlns:diagnostic-report">
@@ -146,68 +231,6 @@
             <xs:field xpath="hamlns:cell-id" />
         </xs:key>
     </xs:element>
-
-    <!-- HAMLID -->
-    <xs:complexType name="hamlid">
-        <xs:annotation><xs:documentation>
-            Specifies a unique identifier for this HAML document.  This id follows
-            the HL7 standard for uniqueness using a two-part key.  'root' is the
-            unique organization identifier publicly registered for your organization.
-            'extension' is the unique document id managed internally for your
-            organization, but must be unique and identify this specific HML document.
-            Together root and extension guarantee global uniqueness.
-
-            http://www.oid-info.com/faq.htm
-            http://www.hl7.org/oid/index.cfm
-
-            Elements:
-            -----------
-            - root:  Unique publicly registered identifier for the HAML
-                creator's organization.
-                (ex: NMDP HL7 id is "2.16.840.1.113883.3.1470")
-                Format is expected to be a string of digits and dot
-                delimiters.  (required)
-            - extension:   A unique document identifier managed internally by the
-                organization specified in 'root'. Can be any alphanumeric
-                format desired by the organization. (ex: "haml-0.9.7-123456789.23a")
-                (optional and must be at least 1 non-whitespace character
-                long)
-                NOTE - If extension is NOT included, the unique document
-                identifier is expected to be appended at the end of the root
-                identifier above in accordance with HL7 practices.
-        </xs:documentation></xs:annotation>
-        <xs:all>
-            <xs:element type="hamlns:root" name="root" minOccurs="0" maxOccurs="1"/>
-            <xs:element type="hamlns:extension" name="extension" minOccurs="0" maxOccurs="1"/>
-        </xs:all>
-    </xs:complexType>
-
-    <!-- HAMLID : ROOT -->
-    <xs:simpleType name="root">
-        <xs:annotation><xs:documentation>
-            Unique publicly registered identifier for the HAML creator's organization.
-            This can be an HL7 compliant field (ex: NMDP is "2.16.840.1.113883.3.1470")
-            The format can also be a UUID like "5177ec14-495b-4fea-a8fc-de1311f241cd".
-            Format is expected to be a string of digits and dot or hyphen delimiters.
-        </xs:documentation></xs:annotation>
-        <xs:restriction base="xs:string">
-            <xs:pattern value="([0-9a-zA-Z\.\-])+" />
-        </xs:restriction>
-    </xs:simpleType>
-
-    <!-- HAMLID : EXTENSION -->
-    <xs:simpleType name="extension">
-        <xs:annotation><xs:documentation>
-            A unique document identifier managed internally by the
-            organization specified in 'root'. Can be any alphanumeric
-            format desired by the organization. (ex: "haml-0.9.7-123456789.23a")
-            (not required but must be at least 1 non-whitespace character long and
-            guarantee uniqueness) -> if compliant to FHIR, this is required
-        </xs:documentation></xs:annotation>
-        <xs:restriction base="xs:string">
-            <xs:minLength value="1" />
-        </xs:restriction>
-    </xs:simpleType>
 
     <!-- PATIENT -->
     <xs:complexType name="patient">

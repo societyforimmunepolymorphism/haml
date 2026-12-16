@@ -34,10 +34,117 @@
                 <xs:element name="haml-id" type="hamlns:hamlid" minOccurs="0" maxOccurs="1"/>
                 <xs:element type="xs:string" name="reporting-center" minOccurs="0" maxOccurs="1"/>
                 <xs:element name="requisition-reason" type="xs:string" minOccurs="0" maxOccurs="1"/>
-                <xs:element name="patient" type="hamlns:patient" minOccurs="0" maxOccurs="unbounded"/>
+                <xs:element ref="hamlns:patient" minOccurs="0" maxOccurs="unbounded"/>
             </xs:all>
             <xs:attribute name="version" use="required" fixed="0.6.2"/>
         </xs:complexType>
+
+        <!-- Identity Constraints / Foreign Key Enforcement -->
+
+        <!-- 1. Patient Uniqueness: patient-id uniquely identifies a patient within this document -->
+        <xs:key name="patientKey">
+            <xs:selector xpath="hamlns:patient" />
+            <xs:field xpath="hamlns:patient-id" />
+        </xs:key>
+
+        <!-- 2. Assay Uniqueness: assay-id must be unique across the entire document for unambiguous referencing -->
+        <xs:key name="documentAssayKey">
+            <xs:selector xpath=".//hamlns:assay" />
+            <xs:field xpath="hamlns:assay-id" />
+        </xs:key>
+    </xs:element>
+
+    <!-- TOP-LEVEL ELEMENTS WITH LOCAL SCOPED IDENTITY CONSTRAINTS -->
+
+    <!-- PATIENT ELEMENT -->
+    <xs:element name="patient" type="hamlns:patient">
+        <!-- Performer Reference: performer-id in assay must reference a performer defined in diagnostic-report for this patient -->
+        <xs:unique name="performerKey">
+            <xs:selector xpath="hamlns:diagnostic-report/hamlns:performer" />
+            <xs:field xpath="hamlns:performer-id" />
+        </xs:unique>
+        <xs:keyref name="assayPerformerRef" refer="hamlns:performerKey">
+            <xs:selector xpath="hamlns:sample/hamlns:working-sample/hamlns:assay/hamlns:performer-id" />
+            <xs:field xpath="." />
+        </xs:keyref>
+
+        <!-- Results Interpreter Reference: interpreter-id in assay-interpretation must reference a results-interpreter in diagnostic-report for this patient -->
+        <xs:unique name="resultsInterpreterKey">
+            <xs:selector xpath="hamlns:diagnostic-report/hamlns:results-interpreter" />
+            <xs:field xpath="hamlns:interpreter-id" />
+        </xs:unique>
+        <xs:keyref name="assayInterpreterRef" refer="hamlns:resultsInterpreterKey">
+            <xs:selector xpath="hamlns:sample/hamlns:working-sample/hamlns:assay/hamlns:assay-interpretation/hamlns:interpreter-id" />
+            <xs:field xpath="." />
+        </xs:keyref>
+
+        <!-- Assay Reference in Interpreter: assay-id in results-interpreter must reference an assay performed for this patient -->
+        <xs:key name="patientAssayKey">
+            <xs:selector xpath="hamlns:sample/hamlns:working-sample/hamlns:assay" />
+            <xs:field xpath="hamlns:assay-id" />
+        </xs:key>
+        <xs:keyref name="interpreterAssayRef" refer="hamlns:patientAssayKey">
+            <xs:selector xpath="hamlns:diagnostic-report/hamlns:results-interpreter/hamlns:assay-id" />
+            <xs:field xpath="." />
+        </xs:keyref>
+        <!-- Assay Reference in Performer: assay-id in performer must reference an assay performed for this patient -->
+        <xs:keyref name="performerAssayRef" refer="hamlns:patientAssayKey">
+            <xs:selector xpath="hamlns:diagnostic-report/hamlns:performer/hamlns:assay-id" />
+            <xs:field xpath="." />
+        </xs:keyref>
+    </xs:element>
+
+    <!-- DIAGNOSTIC-REPORT ELEMENT -->
+    <xs:element name="diagnostic-report" type="hamlns:diagnostic-report">
+        <!-- Transplant Source Reference: scoped directly inside diagnostic-report -->
+        <xs:key name="transplantSourceKey">
+            <xs:selector xpath="hamlns:transplant-source" />
+            <xs:field xpath="hamlns:transplant-source-id" />
+        </xs:key>
+        <xs:keyref name="dsaTransplantSourceRef" refer="hamlns:transplantSourceKey">
+            <xs:selector xpath="hamlns:patient-antibody-profile/hamlns:dsa-specificities/hamlns:dsa-specificity" />
+            <xs:field xpath="hamlns:transplant-source-id" />
+        </xs:keyref>
+    </xs:element>
+
+    <!-- TARGET-BEAD-OBSERVATION ELEMENT -->
+    <xs:element name="target-bead-observation" type="hamlns:target-bead-observation">
+        <!-- Enforce adjusted-data-id uniqueness and reference within THIS bead observation -->
+        <xs:key name="beadAdjustedDataKey">
+            <xs:selector xpath="hamlns:bead-adjusted-data" />
+            <xs:field xpath="hamlns:adjusted-data-id" />
+        </xs:key>
+        <xs:keyref name="beadInterpretationAdjustedDataRef" refer="hamlns:beadAdjustedDataKey">
+            <xs:selector xpath="hamlns:bead-interpretation/hamlns:adjusted-data-id" />
+            <xs:field xpath="." />
+        </xs:keyref>
+    </xs:element>
+
+    <!-- TARGET-CELL-OBSERVATION ELEMENT -->
+    <xs:element name="target-cell-observation" type="hamlns:target-cell-observation">
+        <!-- Enforce adjusted-data-id uniqueness and reference within THIS cell observation -->
+        <xs:key name="cellAdjustedDataKey">
+            <xs:selector xpath="hamlns:cell-adjusted-data" />
+            <xs:field xpath="hamlns:adjusted-data-id" />
+        </xs:key>
+        <xs:keyref name="cellInterpretationAdjustedDataRef" refer="hamlns:cellAdjustedDataKey">
+            <xs:selector xpath="hamlns:cell-interpretation/hamlns:adjusted-data-id" />
+            <xs:field xpath="." />
+        </xs:keyref>
+    </xs:element>
+
+    <!-- ASSAY ELEMENT -->
+    <xs:element name="assay" type="hamlns:assay">
+        <!-- Enforce bead-id uniqueness within THIS assay -->
+        <xs:key name="uniqueBeadIdPerAssay">
+            <xs:selector xpath="hamlns:target-bead-observation/hamlns:bead-info" />
+            <xs:field xpath="hamlns:bead-id" />
+        </xs:key>
+        <!-- Enforce cell-id uniqueness within THIS assay -->
+        <xs:key name="uniqueCellIdPerAssay">
+            <xs:selector xpath="hamlns:target-cell-observation/hamlns:cell-info" />
+            <xs:field xpath="hamlns:cell-id" />
+        </xs:key>
     </xs:element>
 
     <!-- HAMLID -->
@@ -116,7 +223,7 @@
         <xs:all>
             <xs:element type="xs:string" name="patient-id" minOccurs="1" maxOccurs="1" />
             <xs:element type="hamlns:sample" name="sample" minOccurs="0" maxOccurs="unbounded" />
-            <xs:element type="hamlns:diagnostic-report" name="diagnostic-report" minOccurs="0" maxOccurs="1" />
+            <xs:element ref="hamlns:diagnostic-report" minOccurs="0" maxOccurs="1" />
         </xs:all>
     </xs:complexType>
 
@@ -468,7 +575,7 @@
             <xs:element name="treatment-date" type="hamlns:date" minOccurs="0" maxOccurs="1" />
             <xs:element name="testing-laboratory" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="treatment" type="hamlns:treatment" minOccurs="0" maxOccurs="unbounded" />
-            <xs:element name="assay" type="hamlns:assay" minOccurs="0" maxOccurs="unbounded" />
+            <xs:element ref="hamlns:assay" minOccurs="0" maxOccurs="unbounded" />
         </xs:all>
     </xs:complexType>
 
@@ -496,8 +603,8 @@
             <xs:element name="performer-id" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
             <xs:element name="assay-date" type="hamlns:date" minOccurs="0" maxOccurs="1"/>
             <xs:element name="assay-kit" type="hamlns:assay-kit" minOccurs="0" maxOccurs="1"/>
-            <xs:element name="target-bead-observation" type="hamlns:target-bead-observation" minOccurs="0" maxOccurs="unbounded"/>
-            <xs:element name="target-cell-observation" type="hamlns:target-cell-observation" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element ref="hamlns:target-bead-observation" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element ref="hamlns:target-cell-observation" minOccurs="0" maxOccurs="unbounded"/>
             <xs:element name="assay-interpretation" type="hamlns:assay-interpretation" minOccurs="0" maxOccurs="1"/>
         </xs:all>
     </xs:complexType>

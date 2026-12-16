@@ -953,7 +953,7 @@
             Elements:
             -----------
             - specificities-string: PL String specifying the DSA antigenic target
-            - dsa-description: Clinical context or status of the DSA (e.g., "DeNovo", "Pre-Existing")
+            - dsa-description: Clinical context or status of the DSA (e.g., "DeNovo", "Pre-Existing", "Negative")
             - transplant-source-id: A reference to the transplant source/donor which is specified as the specific donor
         </xs:documentation></xs:annotation>
         <xs:all>
